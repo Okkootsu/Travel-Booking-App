@@ -5,6 +5,8 @@ using System.Net;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using TravelApp.Application.Common.Exceptions;
+using TravelApp.Domain.Exceptions;
 using CustomValidationException = TravelApp.Application.Common.Exceptions.ValidationException;
 using FluentValidationException = FluentValidation.ValidationException;
 
@@ -70,6 +72,15 @@ namespace TravelApp.Api.Middlewares
                         Detail = opEx.Message
                     }
                 ),
+                DomainException domainEx => (
+                    (int)HttpStatusCode.BadRequest,
+                    new ProblemDetails
+                    {
+                        Status = (int)HttpStatusCode.BadRequest,
+                        Title = "Domain Rule Violation",
+                        Detail = domainEx.Message
+                    }
+                ),
                 UnauthorizedAccessException unauthEx => (
                     (int)HttpStatusCode.Unauthorized,
                     new ProblemDetails
@@ -77,6 +88,15 @@ namespace TravelApp.Api.Middlewares
                         Status = (int)HttpStatusCode.Unauthorized,
                         Title = "Unauthorized",
                         Detail = unauthEx.Message   
+                    }
+                ),
+                NotFoundException notFoundEx => (
+                    (int)HttpStatusCode.NotFound,
+                    new ProblemDetails
+                    {
+                        Status = (int)HttpStatusCode.NotFound,
+                        Title = "Not Found",
+                        Detail = notFoundEx.Message
                     }
                 ),
                 _ => (
@@ -89,17 +109,6 @@ namespace TravelApp.Api.Middlewares
                     }
                 )
             };
-
-            // _logger.LogError(exception, "An unhandled exception occurred: {Message}", exception.Message);
-
-            // if (context.Response.HasStarted)
-            // {
-            //     _logger.LogWarning("The response has already started, the exception handling middleware will not write a response.");
-            //     return;
-            // }
-
-            // context.Response.StatusCode = statusCode;
-            // await context.Response.WriteAsJsonAsync(problemDetails);
 
             if (statusCode == (int)HttpStatusCode.InternalServerError)
             {
