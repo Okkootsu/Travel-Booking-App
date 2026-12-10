@@ -1,5 +1,6 @@
-import AccomodationCard from "@/components/AccomodationCard";
+import HotelCard from "@/components/HotelCard";
 import { SearchBar } from "@/components/SearchBar";
+import { Suspense } from "react";
 
 export default function Home() {
   const HERO_IMAGE_URL =
@@ -19,7 +20,9 @@ export default function Home() {
             Hayalindeki tatil yerini şimdi bul
           </h1>
 
-          <SearchBar />
+          <Suspense fallback={<div className="bg-white h-[76px]" >...Loading</div>}>
+            <SearchBar />
+          </Suspense>
         </div>
       </section>
 
@@ -30,13 +33,13 @@ export default function Home() {
         </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          <AccomodationCard />
+          {/* <HotelCard />
 
-          <AccomodationCard />
+          <HotelCard />
 
-          <AccomodationCard />
+          <HotelCard />
 
-          <AccomodationCard />
+          <HotelCard /> */}
         </div>
       </section>
     </div>
