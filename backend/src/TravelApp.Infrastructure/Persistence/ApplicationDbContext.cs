@@ -29,12 +29,38 @@ namespace TravelApp.Infrastructure.Persistence
         public DbSet<HotelImage> HotelImages => Set<HotelImage>();
         public DbSet<HotelAmenity> HotelAmenities => Set<HotelAmenity>();
         public DbSet<RoomTypeAmenity> RoomTypeAmenities => Set<RoomTypeAmenity>();
+        public DbSet<Booking> Bookings => Set<Booking>();
+        public DbSet<HotelBookingDetail> HotelBookings => Set<HotelBookingDetail>();
+        public DbSet<BookingGuest> BookingGuests => Set<BookingGuest>();
+        public DbSet<Payment> Payments => Set<Payment>();
+        public DbSet<Refund> Refunds => Set<Refund>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             // Bu assembly içindeki tüm IEntityTypeConfiguration sınıflarını otomatik uygula
             modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
             base.OnModelCreating(modelBuilder);
+        }
+
+        public async Task<TResult> ExecuteInTransactionAsync<TResult>(
+            Func<CancellationToken, Task<TResult>> action,
+            CancellationToken cancellationToken = default)
+        {
+            if (Database.CurrentTransaction is not null)
+                return await action(cancellationToken);
+
+            await using var transaction = await Database.BeginTransactionAsync(cancellationToken);
+            try
+            {
+                var result = await action(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return result;
+            }
+            catch
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                throw;
+            }
         }
 
         public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

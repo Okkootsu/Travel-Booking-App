@@ -26,6 +26,8 @@ namespace TravelApp.Infrastructure
             services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ApplicationDbContext>());
             services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<IHotelReadRepository, HotelReadRepository>();
+            services.AddScoped<IBookingRepository, BookingRepository>();
+            services.AddScoped<IPaymentRepository, PaymentRepository>();
             services.AddScoped<AccommodationDataSeeder>();
 
             var hotelProviderMode = configuration["HotelProvider:Mode"] ?? "Mock";
@@ -35,6 +37,14 @@ namespace TravelApp.Infrastructure
             }
 
             services.AddScoped<IHotelOfferProvider, MockHotelOfferProvider>();
+
+            var paymentProviderMode = configuration["PaymentProvider:Mode"] ?? "Mock";
+            if (!string.Equals(paymentProviderMode, "Mock", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new NotSupportedException($"PaymentProvider mode '{paymentProviderMode}' is not supported.");
+            }
+
+            services.AddScoped<IPaymentProvider, MockPaymentProvider>();
             
             // Güvenlik servisleri
             services.AddSingleton<IPasswordHasher, Services.PasswordHasher>();
