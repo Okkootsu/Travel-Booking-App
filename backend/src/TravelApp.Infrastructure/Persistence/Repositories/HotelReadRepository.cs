@@ -56,19 +56,31 @@ public class HotelReadRepository : IHotelReadRepository
 
         if (filter.AmenityCodes is { Length: > 0 })
         {
-            var normalizedCodes = filter.AmenityCodes
+            var normalizedTerms = filter.AmenityCodes
                 .Where(c => !string.IsNullOrWhiteSpace(c))
-                .Select(c => c.Trim().ToLowerInvariant())
-                .Distinct()
+                .Select(c => c.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 
-            foreach (var code in normalizedCodes)
+            foreach (var term in normalizedTerms)
             {
-                var currentCode = code;
+                var slug = string.Join(
+                    "-",
+                    term.ToLowerInvariant().Split([' ', '-', '_'], StringSplitOptions.RemoveEmptyEntries));
+                var compact = term.ToLowerInvariant().Replace("-", string.Empty).Replace(" ", string.Empty).Replace("_", string.Empty);
+                var namePattern = $"%{term}%";
+                var compactPattern = $"%{compact}%";
+
                 query = query.Where(x =>
                     _dbContext.HotelAmenities.Any(ha =>
                         ha.HotelId == x.Hotel.Id
-                        && _dbContext.Amenities.Any(a => a.Id == ha.AmenityId && a.Code == currentCode)));
+                        && _dbContext.Amenities.Any(a =>
+                            a.Id == ha.AmenityId
+                            && (a.Code == slug
+                                || EF.Functions.ILike(a.Code, namePattern)
+                                || EF.Functions.ILike(a.Name, namePattern)
+                                || EF.Functions.ILike(a.Code.Replace("-", ""), compactPattern)
+                                || EF.Functions.ILike(a.Name.Replace("-", "").Replace(" ", ""), compactPattern)))));
             }
         }
 

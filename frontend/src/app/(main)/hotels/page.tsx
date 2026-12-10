@@ -3,7 +3,10 @@ import { SearchBar } from "@/components/SearchBar";
 import { hotelsApi } from "@/features/hotels/api";
 import HotelFilters from "@/features/hotels/components/HotelFilters";
 import PaginationControls from "@/features/hotels/components/PaginationControls";
-import { parseHotelsSearchParams } from "@/features/hotels/search-params";
+import {
+  buildStayQueryString,
+  parseHotelsSearchParams,
+} from "@/features/hotels/search-params";
 import { HotelSearchItem } from "@/features/hotels/types";
 import { ApiError } from "@/lib/api-client";
 import { PagedResult } from "@/types";
@@ -16,6 +19,7 @@ interface HotelsPageProps {
 export async function HotelsData({ searchParams }: HotelsPageProps) {
   const resolvedSearchParams = await searchParams;
   const filters = parseHotelsSearchParams(resolvedSearchParams);
+  const stayQuery = buildStayQueryString(filters);
 
   let hotelsData: PagedResult<HotelSearchItem> | null = null;
   let errorMessage: string | null = null;
@@ -51,7 +55,7 @@ export async function HotelsData({ searchParams }: HotelsPageProps) {
             <div className="flex-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {hotelsData && hotelsData.items.length > 0 ? (
                 hotelsData.items.map((hotel) => (
-                  <HotelCard key={hotel.id} hotel={hotel} />
+                  <HotelCard key={hotel.id} hotel={hotel} searchQuery={stayQuery} />
                 ))
               ) : (
                 <p>No hotels found.</p>

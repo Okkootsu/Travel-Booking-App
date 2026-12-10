@@ -3,7 +3,11 @@
 import StarRating from "@/components/StarRating";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { HotelSortBy, PropertyType } from "../types";
-import { parseNumberList, parseStringList } from "../search-params";
+import {
+  normalizeAmenityCode,
+  parseAmenityCodes,
+  parseNumberList,
+} from "../search-params";
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 
@@ -67,7 +71,7 @@ export default function HotelFilters() {
     searchParams.getAll("propertyTypes"),
   ).filter((t): t is PropertyType => t in PropertyType);
 
-  const selectedAmenityCodes = parseStringList(
+  const selectedAmenityCodes = parseAmenityCodes(
     searchParams.getAll("amenityCodes"),
   );
 
@@ -132,7 +136,7 @@ export default function HotelFilters() {
   };
 
   const addAmenityCode = () => {
-    const normalized = amenityInput.trim().toLowerCase();
+    const normalized = normalizeAmenityCode(amenityInput);
     if (!normalized) return;
 
     const next = Array.from(new Set([...selectedAmenityCodes, normalized]));
@@ -277,7 +281,7 @@ export default function HotelFilters() {
           <div className="flex gap-4 flex-wrap">
             <div className="flex gap-2 items-center">
               <input
-                placeholder="Örn: free-wifi"
+                placeholder="Örn: Free Wifi, Pool"
                 className="border border-slate-300 rounded py-1 px-2 w-[80%] bg-white"
                 value={amenityInput}
                 onChange={(e) => setAmenityInput(e.target.value)}
