@@ -11,6 +11,7 @@ public class HotelBookingDetailConfiguration : IEntityTypeConfiguration<HotelBoo
         builder.ToTable("HotelBookings");
 
         builder.HasKey(d => d.Id);
+        builder.Property(d => d.Id).ValueGeneratedNever();
 
         builder.Property(d => d.BookingId).IsRequired();
         builder.Property(d => d.HotelId).IsRequired();

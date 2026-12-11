@@ -3,6 +3,16 @@ import { AuthResponse, User } from "./types";
 const ACCESS_TOKEN_KEY = "travelapp_token";
 const REFRESH_TOKEN_KEY = "travelapp_refresh_token";
 const USER_KEY = "travelapp_user";
+export const AUTH_CHANGE_EVENT = "voyago-auth-change";
+
+let cachedUserKey: string | null = null;
+let cachedUserValue: User | null = null;
+
+function notifyAuthChange() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
+  }
+}
 
 function setCookie(name: string, value: string, days = 7) {
   if (typeof document === "undefined") return;
@@ -18,10 +28,13 @@ function getCookie(name: string): string | null {
   const cookies = document.cookie.split("; ");
 
   for (const cookie of cookies) {
-    const [key, val] = cookie.split("=");
+    const eqIndex = cookie.indexOf("=");
+    if (eqIndex === -1) continue;
+    const key = cookie.slice(0, eqIndex);
+    const val = cookie.slice(eqIndex + 1);
 
     if (key === name) {
-      return decodeURIComponent(val || "");
+      return decodeURIComponent(val);
     }
   }
 
@@ -46,12 +59,17 @@ export const tokenStorage = {
       email: auth.email,
       role: auth.role,
     };
+    const userJson = JSON.stringify(user);
 
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
+    localStorage.setItem(USER_KEY, userJson);
 
     setCookie(ACCESS_TOKEN_KEY, auth.accessToken, 7);
     setCookie(REFRESH_TOKEN_KEY, auth.refreshToken, 7);
-    setCookie(USER_KEY, JSON.stringify(user), 7);
+    setCookie(USER_KEY, userJson, 7);
+
+    cachedUserKey = `${auth.accessToken}::${userJson}`;
+    cachedUserValue = user;
+    notifyAuthChange();
   },
 
   getAccessToken: (): string | null => {
@@ -83,6 +101,35 @@ export const tokenStorage = {
     }
   },
 
+  getCachedUserSnapshot: (): User | null => {
+    if (typeof window === "undefined") return null;
+
+    const token =
+      localStorage.getItem(ACCESS_TOKEN_KEY) || getCookie(ACCESS_TOKEN_KEY);
+    const userStr = localStorage.getItem(USER_KEY) || getCookie(USER_KEY);
+
+    if (!token || !userStr) {
+      cachedUserKey = null;
+      cachedUserValue = null;
+      return null;
+    }
+
+    const nextKey = `${token}::${userStr}`;
+    if (nextKey === cachedUserKey) {
+      return cachedUserValue;
+    }
+
+    try {
+      cachedUserValue = JSON.parse(userStr) as User;
+      cachedUserKey = nextKey;
+      return cachedUserValue;
+    } catch {
+      cachedUserKey = null;
+      cachedUserValue = null;
+      return null;
+    }
+  },
+
   clearAuthSession: () => {
     if (typeof window === "undefined") return;
 
@@ -93,6 +140,10 @@ export const tokenStorage = {
     deleteCookie(ACCESS_TOKEN_KEY);
     deleteCookie(REFRESH_TOKEN_KEY);
     deleteCookie(USER_KEY);
+
+    cachedUserKey = null;
+    cachedUserValue = null;
+    notifyAuthChange();
   },
 
   isAuthenticated: (): boolean => {

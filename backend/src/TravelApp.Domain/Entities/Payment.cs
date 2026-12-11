@@ -44,7 +44,7 @@ public class Payment : AggregateRoot
 
         BookingId = bookingId;
         UserId = userId;
-        Amount = amount;
+        Amount = amount.Copy();
         ProviderCode = providerCode.Trim();
         DemoScenario = demoScenario;
         Status = PaymentStatus.Pending;

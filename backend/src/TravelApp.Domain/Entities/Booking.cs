@@ -70,7 +70,7 @@ public class Booking : AggregateRoot
             UserId = userId,
             BookingType = BookingType.Hotel,
             Status = BookingStatus.Pending,
-            TotalAmount = totalPrice ?? throw new DomainException("TotalPrice is required."),
+            TotalAmount = totalPrice?.Copy() ?? throw new DomainException("TotalPrice is required."),
             ContactEmail = contactEmail.Trim(),
             ContactPhone = contactPhone.Trim(),
             SpecialRequests = string.IsNullOrWhiteSpace(specialRequests) ? null : specialRequests.Trim()

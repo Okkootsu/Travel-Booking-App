@@ -1,10 +1,14 @@
 import SimpleMap from "@/components/SimpleMap";
 import { hotelsApi } from "@/features/hotels/api";
 import RoomOffersSection from "@/features/hotels/components/RoomOffersSection";
-import { parseRoomOffersSearchParams } from "@/features/hotels/search-params";
+import {
+  getDefaultDateRange,
+  parseRoomOffersSearchParams,
+} from "@/features/hotels/search-params";
 import { HotelDetails, RoomOffer } from "@/features/hotels/types";
 import { ApiError } from "@/lib/api-client";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 interface HotelDetailPageProps {
@@ -18,9 +22,11 @@ async function HotelDetailContent({
   params,
   searchParams,
 }: HotelDetailPageProps) {
+  await connection();
   const { id } = await params;
   const resolvedSearchParams = await searchParams;
   const offerParams = parseRoomOffersSearchParams(resolvedSearchParams);
+  const todayUtc = getDefaultDateRange().checkIn;
 
   let hotel: HotelDetails | null = null;
   let detailError: string | null = null;
@@ -147,6 +153,7 @@ async function HotelDetailContent({
             offers={offers}
             offerError={offerError}
             initialParams={offerParams}
+            todayUtc={todayUtc}
           />
         </div>
 

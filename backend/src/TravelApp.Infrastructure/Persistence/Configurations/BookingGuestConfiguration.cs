@@ -11,6 +11,7 @@ public class BookingGuestConfiguration : IEntityTypeConfiguration<BookingGuest>
         builder.ToTable("BookingGuests");
 
         builder.HasKey(g => g.Id);
+        builder.Property(g => g.Id).ValueGeneratedNever();
 
         builder.Property(g => g.BookingId).IsRequired();
 

@@ -4,14 +4,20 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { ApiError } from "@/lib/api-client";
 import { Loader2, X } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import toast from "react-hot-toast";
 
+function getSafeRedirect(raw: string | null): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
+    return "/dashboard";
+  }
+  return raw;
+}
+
 function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get("redirect") || "/dashboard";
+  const redirect = getSafeRedirect(searchParams.get("redirect"));
 
   const { login } = useAuth();
   const [email, setEmail] = useState("");
@@ -28,8 +34,7 @@ function LoginForm() {
       await login({ email, password });
 
       toast.success("Giriş başarılı! Yönlendiriliyorsunuz...");
-      router.push(redirect);
-      router.refresh();
+      window.location.assign(redirect);
     } catch (err) {
       let msg = "Giriş yapılırken bir hata oluştu. Lütfen tekrar deneyin.";
 

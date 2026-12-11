@@ -23,6 +23,7 @@ interface RoomOffersSectionProps {
   offers: RoomOffer[];
   offerError: string | null;
   initialParams: GetRoomOffersParams;
+  todayUtc: string;
 }
 
 function getMealPlanLabel(mealPlan: MealPlan): string {
@@ -64,6 +65,7 @@ export default function RoomOffersSection({
   offers,
   offerError,
   initialParams,
+  todayUtc,
 }: RoomOffersSectionProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -86,17 +88,16 @@ export default function RoomOffersSection({
     setRooms(initialParams.rooms ?? 1);
   }
 
-  const defaults = getDefaultDateRange();
-
   const handleUpdateOffers = (e: React.FormEvent) => {
     e.preventDefault();
+    const minDate = todayUtc || getDefaultDateRange().checkIn;
 
     if (!isValidDateString(checkIn) || !isValidDateString(checkOut)) {
       toast.error("Lütfen geçerli bir giriş ve çıkış tarihi seçin.");
       return;
     }
 
-    if (checkIn < defaults.checkIn) {
+    if (checkIn < minDate) {
       toast.error("Giriş tarihi bugünden önce olamaz.");
       return;
     }
@@ -147,7 +148,7 @@ export default function RoomOffersSection({
           <input
             id="offer-checkin"
             type="date"
-            min={defaults.checkIn}
+            min={todayUtc || undefined}
             value={checkIn}
             onChange={(e) => setCheckIn(e.target.value)}
             className="rounded border border-slate-300 bg-white px-2 py-1"
@@ -161,7 +162,7 @@ export default function RoomOffersSection({
           <input
             id="offer-checkout"
             type="date"
-            min={checkIn || defaults.checkIn}
+            min={checkIn || todayUtc || undefined}
             value={checkOut}
             onChange={(e) => setCheckOut(e.target.value)}
             className="rounded border border-slate-300 bg-white px-2 py-1"

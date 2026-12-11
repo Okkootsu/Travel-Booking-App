@@ -6,7 +6,15 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import toast from "react-hot-toast";
 
-export function SearchBar() {
+interface SearchBarProps {
+  defaultCheckIn?: string;
+  defaultCheckOut?: string;
+}
+
+export function SearchBar({
+  defaultCheckIn = "",
+  defaultCheckOut = "",
+}: SearchBarProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   const router = useRouter();
@@ -14,10 +22,9 @@ export function SearchBar() {
   const searchParams = useSearchParams();
   const searchParamsString = searchParams.toString();
 
-  const defaults = getDefaultDateRange();
   const urlDestination = searchParams.get("destination") ?? "";
-  const urlCheckIn = searchParams.get("checkIn") ?? defaults.checkIn;
-  const urlCheckOut = searchParams.get("checkOut") ?? defaults.checkOut;
+  const urlCheckIn = searchParams.get("checkIn") ?? defaultCheckIn;
+  const urlCheckOut = searchParams.get("checkOut") ?? defaultCheckOut;
   const urlAdults = Math.max(1, Number(searchParams.get("adults") ?? "2") || 2);
   const urlChildren = Math.max(0, Number(searchParams.get("children") ?? "0") || 0);
   const urlRooms = Math.max(1, Number(searchParams.get("rooms") ?? "1") || 1);
@@ -41,11 +48,13 @@ export function SearchBar() {
   }
 
   const validateSearch = (): string | null => {
+    const todayUtc = getDefaultDateRange().checkIn;
+
     if (!isValidDateString(checkIn) || !isValidDateString(checkOut)) {
       return "Lütfen geçerli bir giriş ve çıkış tarihi seçin.";
     }
 
-    if (checkIn < defaults.checkIn) {
+    if (checkIn < todayUtc) {
       return "Giriş tarihi bugünden önce olamaz.";
     }
 
@@ -144,7 +153,7 @@ export function SearchBar() {
           type="date"
           name="checkIn"
           id="checkin"
-          min={defaults.checkIn}
+          min={defaultCheckIn || undefined}
           className="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-3 sm:text-sm border-gray-300 rounded-md"
           value={checkIn}
           onChange={(e) => setCheckIn(e.target.value)}
@@ -163,7 +172,7 @@ export function SearchBar() {
           type="date"
           name="checkOut"
           id="checkout"
-          min={checkIn || defaults.checkIn}
+          min={checkIn || defaultCheckIn || undefined}
           className="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-3 sm:text-sm border-gray-300 rounded-md"
           value={checkOut}
           onChange={(e) => setCheckOut(e.target.value)}

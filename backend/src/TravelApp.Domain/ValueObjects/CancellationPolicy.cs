@@ -39,4 +39,7 @@ public sealed record CancellationPolicy
 
     public static CancellationPolicy NonRefundable() =>
         new(CancellationType.NonRefundable, null, 100m);
+
+    public CancellationPolicy Copy() =>
+        new(Type, FreeCancellationDaysBeforeCheckIn, PenaltyPercentage);
 }

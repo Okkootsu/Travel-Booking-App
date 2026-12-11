@@ -93,10 +93,10 @@ public class HotelBookingDetail : BaseEntity
             throw new DomainException("OfferId is required.");
 
         StayDates = stayDates ?? throw new DomainException("StayDates is required.");
-        CancellationPolicy = cancellationPolicy ?? throw new DomainException("CancellationPolicy is required.");
-        BaseSubtotal = baseSubtotal ?? throw new DomainException("BaseSubtotal is required.");
-        TaxesAndFees = taxesAndFees ?? throw new DomainException("TaxesAndFees is required.");
-        TotalPrice = totalPrice ?? throw new DomainException("TotalPrice is required.");
+        CancellationPolicy = (cancellationPolicy ?? throw new DomainException("CancellationPolicy is required.")).Copy();
+        BaseSubtotal = (baseSubtotal ?? throw new DomainException("BaseSubtotal is required.")).Copy();
+        TaxesAndFees = (taxesAndFees ?? throw new DomainException("TaxesAndFees is required.")).Copy();
+        TotalPrice = (totalPrice ?? throw new DomainException("TotalPrice is required.")).Copy();
 
         if (TotalPrice != BaseSubtotal.Add(TaxesAndFees))
             throw new DomainException("TotalPrice must equal BaseSubtotal + TaxesAndFees.");
@@ -132,7 +132,7 @@ public class HotelBookingDetail : BaseEntity
                     .ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
 
                 if (utcNow <= deadline)
-                    return TotalPrice;
+                    return TotalPrice.Copy();
 
                 throw new DomainException($"Free cancellation period expired on {deadline:yyyy-MM-dd} UTC.");
             }
