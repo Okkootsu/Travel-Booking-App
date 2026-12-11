@@ -13,6 +13,7 @@ import {
   RoomOffer,
   RoomTypeDetails,
 } from "../types";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import toast from "react-hot-toast";
@@ -262,48 +263,71 @@ export default function RoomOffersSection({
                 </div>
 
                 <div className="flex flex-col gap-2">
-                  {roomOffers.map((offer) => (
-                    <div
-                      key={offer.offerId}
-                      className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded border border-slate-200 bg-slate-50 p-3"
-                    >
-                      <div className="flex flex-col gap-1">
-                        <span className="font-semibold text-sm text-slate-900">
-                          {offer.ratePlanName}
-                        </span>
-                        <div className="flex flex-wrap gap-2 text-xs">
-                          <span className="rounded bg-blue-100 px-2 py-0.5 font-medium text-blue-800">
-                            {getMealPlanLabel(offer.mealPlan)}
+                  {roomOffers.map((offer) => {
+                    const checkoutParams = new URLSearchParams({
+                      hotelId: offer.hotelId,
+                      roomTypeId: offer.roomTypeId,
+                      ratePlanCode: offer.ratePlanCode,
+                      offerId: offer.offerId,
+                      checkIn: initialParams.checkIn,
+                      checkOut: initialParams.checkOut,
+                      adults: (initialParams.adults ?? 2).toString(),
+                      children: (initialParams.children ?? 0).toString(),
+                      rooms: (initialParams.rooms ?? 1).toString(),
+                    });
+
+                    return (
+                      <div
+                        key={offer.offerId}
+                        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded border border-slate-200 bg-slate-50 p-3"
+                      >
+                        <div className="flex flex-col gap-1">
+                          <span className="font-semibold text-sm text-slate-900">
+                            {offer.ratePlanName}
                           </span>
-                          <span
-                            className={`rounded px-2 py-0.5 font-medium ${
-                              offer.cancellationPolicy.type === CancellationType.FreeCancellation
-                                ? "bg-emerald-100 text-emerald-800"
-                                : "bg-slate-200 text-slate-700"
-                            }`}
+                          <div className="flex flex-wrap gap-2 text-xs">
+                            <span className="rounded bg-blue-100 px-2 py-0.5 font-medium text-blue-800">
+                              {getMealPlanLabel(offer.mealPlan)}
+                            </span>
+                            <span
+                              className={`rounded px-2 py-0.5 font-medium ${
+                                offer.cancellationPolicy.type === CancellationType.FreeCancellation
+                                  ? "bg-emerald-100 text-emerald-800"
+                                  : "bg-slate-200 text-slate-700"
+                              }`}
+                            >
+                              {getCancellationLabel(offer.cancellationPolicy)}
+                            </span>
+                            <span className="text-slate-500">
+                              {offer.availableRoomCount} oda müsait
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between sm:justify-end gap-4">
+                          <div className="text-left sm:text-right">
+                            <p className="text-xs text-slate-500">
+                              {offer.nightlyPrice.amount} {offer.nightlyPrice.currency} / gece
+                            </p>
+                            <p className="text-base font-bold text-slate-900">
+                              {offer.totalPrice.amount} {offer.totalPrice.currency}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              Vergi ve ücretler dahil ({offer.taxesAndFees.amount}{" "}
+                              {offer.taxesAndFees.currency})
+                            </p>
+                          </div>
+
+                          <Link
+                            href={`/checkout/hotel?${checkoutParams.toString()}`}
+                            className="rounded bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 whitespace-nowrap"
                           >
-                            {getCancellationLabel(offer.cancellationPolicy)}
-                          </span>
-                          <span className="text-slate-500">
-                            {offer.availableRoomCount} oda müsait
-                          </span>
+                            Rezerve Et
+                          </Link>
                         </div>
                       </div>
-
-                      <div className="text-left sm:text-right">
-                        <p className="text-xs text-slate-500">
-                          {offer.nightlyPrice.amount} {offer.nightlyPrice.currency} / gece
-                        </p>
-                        <p className="text-base font-bold text-slate-900">
-                          {offer.totalPrice.amount} {offer.totalPrice.currency}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          Vergi ve ücretler dahil ({offer.taxesAndFees.amount}{" "}
-                          {offer.taxesAndFees.currency})
-                        </p>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             );

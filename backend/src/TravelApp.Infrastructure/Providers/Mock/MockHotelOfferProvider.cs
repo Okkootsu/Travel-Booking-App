@@ -50,12 +50,20 @@ public class MockHotelOfferProvider : IHotelOfferProvider
             return new Dictionary<Guid, HotelLowestOfferSummary>();
 
         var rooms = await LoadEligibleRoomsAsync(hotelIds, criteria, cancellationToken);
+        if (rooms.Count == 0)
+            return new Dictionary<Guid, HotelLowestOfferSummary>();
+
+        var bookedByRoomType = await LoadBookedCountsAsync(rooms, criteria.StayDates, cancellationToken);
         var summaries = new Dictionary<Guid, HotelLowestOfferSummary>(hotelIds.Count);
 
         foreach (var group in rooms.GroupBy(r => r.HotelId))
         {
             var offers = group
-                .SelectMany(room => BuildRoomOffers(room, criteria))
+                .SelectMany(room =>
+                {
+                    var booked = bookedByRoomType.GetValueOrDefault(room.Id, 0);
+                    return BuildRoomOffers(room, criteria, booked);
+                })
                 .ToList();
 
             if (offers.Count == 0)
@@ -84,8 +92,14 @@ public class MockHotelOfferProvider : IHotelOfferProvider
         if (rooms.Count == 0)
             return Array.Empty<RoomOfferDto>();
 
+        var bookedByRoomType = await LoadBookedCountsAsync(rooms, criteria.StayDates, cancellationToken);
+
         return rooms
-            .SelectMany(room => BuildRoomOffers(room, criteria))
+            .SelectMany(room =>
+            {
+                var booked = bookedByRoomType.GetValueOrDefault(room.Id, 0);
+                return BuildRoomOffers(room, criteria, booked);
+            })
             .ToList();
     }
 
@@ -147,9 +161,33 @@ public class MockHotelOfferProvider : IHotelOfferProvider
             .ToListAsync(cancellationToken);
     }
 
-    private static IEnumerable<RoomOfferDto> BuildRoomOffers(RoomCatalogRow room, HotelOfferCriteria criteria)
+    private async Task<Dictionary<Guid, int>> LoadBookedCountsAsync(
+        IReadOnlyList<RoomCatalogRow> rooms,
+        DateRange stayDates,
+        CancellationToken cancellationToken)
     {
-        var availableRooms = CalculateDeterministicAvailableRooms(room.Id, room.TotalRoomCount, criteria.StayDates.CheckIn);
+        var roomIds = rooms.Select(r => r.Id).Distinct().ToList();
+        if (roomIds.Count == 0)
+            return new Dictionary<Guid, int>();
+
+        return await (
+            from d in _dbContext.HotelBookings.AsNoTracking()
+            join b in _dbContext.Bookings.AsNoTracking() on d.BookingId equals b.Id
+            where roomIds.Contains(d.RoomTypeId)
+                  && (b.Status == BookingStatus.Pending || b.Status == BookingStatus.Confirmed)
+                  && d.StayDates.CheckIn < stayDates.CheckOut
+                  && d.StayDates.CheckOut > stayDates.CheckIn
+            group d by d.RoomTypeId into g
+            select new { RoomTypeId = g.Key, BookedRooms = g.Sum(x => x.Rooms) })
+            .ToDictionaryAsync(x => x.RoomTypeId, x => x.BookedRooms, cancellationToken);
+    }
+
+    private static IEnumerable<RoomOfferDto> BuildRoomOffers(
+        RoomCatalogRow room,
+        HotelOfferCriteria criteria,
+        int bookedRooms)
+    {
+        var availableRooms = Math.Max(0, room.TotalRoomCount - bookedRooms);
         if (availableRooms < criteria.Rooms)
             yield break;
 
@@ -196,16 +234,6 @@ public class MockHotelOfferProvider : IHotelOfferProvider
                 availableRooms,
                 expiresAtUtc);
         }
-    }
-
-    private static int CalculateDeterministicAvailableRooms(Guid roomTypeId, int totalRoomCount, DateOnly checkIn)
-    {
-        if (totalRoomCount <= 1)
-            return totalRoomCount;
-
-        var hash = HashCode.Combine(roomTypeId, checkIn.DayNumber);
-        var deterministicBooked = Math.Abs(hash) % totalRoomCount;
-        return Math.Max(1, totalRoomCount - deterministicBooked);
     }
 
     private static decimal CalculateBaseStayAmount(decimal baseNightlyAmount, DateRange stayDates)
