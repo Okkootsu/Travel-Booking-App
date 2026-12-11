@@ -10,6 +10,7 @@ import {
 import { HotelSearchItem } from "@/features/hotels/types";
 import { ApiError } from "@/lib/api-client";
 import { PagedResult } from "@/types";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 interface HotelsPageProps {
@@ -17,6 +18,7 @@ interface HotelsPageProps {
 }
 
 export async function HotelsData({ searchParams }: HotelsPageProps) {
+  await connection();
   const resolvedSearchParams = await searchParams;
   const filters = parseHotelsSearchParams(resolvedSearchParams);
   const stayQuery = buildStayQueryString(filters);
@@ -38,7 +40,10 @@ export async function HotelsData({ searchParams }: HotelsPageProps) {
   return (
     <div className="flex-1 flex flex-col">
       <div className="max-w-[80%] mx-auto flex justify-center items-center">
-        <SearchBar />
+        <SearchBar
+          defaultCheckIn={filters.checkIn}
+          defaultCheckOut={filters.checkOut}
+        />
       </div>
 
       <div className="flex gap-8 py-8 px-36 relative">

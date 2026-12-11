@@ -11,6 +11,7 @@ public class RefundConfiguration : IEntityTypeConfiguration<Refund>
         builder.ToTable("Refunds");
 
         builder.HasKey(r => r.Id);
+        builder.Property(r => r.Id).ValueGeneratedNever();
 
         builder.Property(r => r.PaymentId).IsRequired();
         builder.Property(r => r.Status).IsRequired();

@@ -1,8 +1,8 @@
 "use client";
 
 import { LoginPayload, RegisterPayload, User } from "./types";
-import { createContext, useContext, useEffect, useState } from "react";
-import { tokenStorage } from "./token-storage";
+import { createContext, useContext, useSyncExternalStore } from "react";
+import { AUTH_CHANGE_EVENT, tokenStorage } from "./token-storage";
 import { authApi } from "./api";
 
 interface AuthContextType {
@@ -16,43 +16,40 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const emptySubscribe = () => () => {};
+
+function subscribeAuthStore(callback: () => void) {
+  window.addEventListener(AUTH_CHANGE_EVENT, callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener(AUTH_CHANGE_EVENT, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const user = useSyncExternalStore(
+    subscribeAuthStore,
+    () => tokenStorage.getCachedUserSnapshot(),
+    () => null,
+  );
 
-  useEffect(() => {
-    // Client-side oturum kontrolü
-    const storedUser = tokenStorage.getUser();
-    if (storedUser && tokenStorage.isAuthenticated()) {
-      setUser(storedUser);
-    }
-
-    setIsLoading(false);
-  }, []);
+  const isLoading = useSyncExternalStore(
+    emptySubscribe,
+    () => false,
+    () => true,
+  );
 
   const login = async (payload: LoginPayload) => {
-    const authData = await authApi.login(payload);
-
-    setUser({
-      id: authData.userId,
-      email: authData.email,
-      role: authData.role,
-    });
+    await authApi.login(payload);
   };
 
   const register = async (payload: RegisterPayload) => {
-    const authData = await authApi.register(payload);
-
-    setUser({
-      id: authData.userId,
-      email: authData.email,
-      role: authData.role,
-    });
+    await authApi.register(payload);
   };
 
   const logout = () => {
     authApi.logout();
-    setUser(null);
   };
 
   return (
@@ -77,6 +74,6 @@ export function useAuth() {
   if (!context) {
     throw new Error("useAuth must be used within an AuthProvider");
   }
-  
+
   return context;
 }

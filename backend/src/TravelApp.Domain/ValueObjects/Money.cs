@@ -28,6 +28,8 @@ public sealed record Money
 
     public static Money Zero(string currency) => Create(0m, currency);
 
+    public Money Copy() => new(Amount, Currency);
+
     public Money Add(Money other)
     {
         if (!string.Equals(Currency, other.Currency, StringComparison.Ordinal))

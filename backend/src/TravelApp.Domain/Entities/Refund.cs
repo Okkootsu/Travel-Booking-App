@@ -28,7 +28,7 @@ public class Refund : BaseEntity
             throw new DomainException("Refund reason is required.");
 
         PaymentId = paymentId;
-        Amount = amount;
+        Amount = amount.Copy();
         Reason = reason.Trim();
         Status = RefundStatus.Pending;
     }

@@ -11,6 +11,7 @@ public class RoomTypeConfiguration : IEntityTypeConfiguration<RoomType>
         builder.ToTable("RoomTypes");
 
         builder.HasKey(r => r.Id);
+        builder.Property(r => r.Id).ValueGeneratedNever();
 
         builder.Property(r => r.HotelId)
             .IsRequired();

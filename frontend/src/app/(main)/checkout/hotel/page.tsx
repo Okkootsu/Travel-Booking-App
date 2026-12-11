@@ -4,7 +4,7 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { bookingsApi } from "@/features/bookings/api";
 import { BookingGuestInput } from "@/features/bookings/types";
 import { hotelsApi } from "@/features/hotels/api";
-import { parseRoomOffersSearchParams } from "@/features/hotels/search-params";
+import { isValidDateString } from "@/features/hotels/search-params";
 import {
   CancellationType,
   HotelDetails,
@@ -58,16 +58,27 @@ function CheckoutHotelContent() {
   const ratePlanCode = searchParams.get("ratePlanCode") ?? "";
   const offerId = searchParams.get("offerId") ?? "";
 
-  const stayParams = parseRoomOffersSearchParams({
-    checkIn: searchParams.get("checkIn") ?? undefined,
-    checkOut: searchParams.get("checkOut") ?? undefined,
-    adults: searchParams.get("adults") ?? undefined,
-    children: searchParams.get("children") ?? undefined,
-    rooms: searchParams.get("rooms") ?? undefined,
-  });
+  const rawCheckIn = searchParams.get("checkIn") ?? "";
+  const rawCheckOut = searchParams.get("checkOut") ?? "";
+  const rawAdults = Number(searchParams.get("adults") ?? "2");
+  const rawChildren = Number(searchParams.get("children") ?? "0");
+  const rawRooms = Number(searchParams.get("rooms") ?? "1");
+
+  const stayParams = {
+    checkIn: rawCheckIn,
+    checkOut: rawCheckOut,
+    adults: Number.isInteger(rawAdults) && rawAdults >= 1 ? rawAdults : 2,
+    children: Number.isInteger(rawChildren) && rawChildren >= 0 ? rawChildren : 0,
+    rooms: Number.isInteger(rawRooms) && rawRooms >= 1 ? rawRooms : 1,
+  };
 
   const hasRequiredParams = Boolean(
-    hotelId && roomTypeId && ratePlanCode && offerId,
+    hotelId &&
+      roomTypeId &&
+      ratePlanCode &&
+      offerId &&
+      isValidDateString(rawCheckIn) &&
+      isValidDateString(rawCheckOut),
   );
 
   const [hotel, setHotel] = useState<HotelDetails | null>(null);

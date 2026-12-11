@@ -62,6 +62,25 @@ public class BookingAggregateTests
     }
 
     [Fact]
+    public void OwnedMoneyInstances_ShouldBeDistinctAcrossAggregatesAndEntities()
+    {
+        var booking = CreateSampleHotelBooking(CancellationPolicy.FreeCancellation(3));
+        var now = new DateTime(2027, 6, 1, 10, 0, 0, DateTimeKind.Utc);
+        booking.Confirm(now);
+
+        var payment = new Payment(booking.Id, booking.UserId, booking.TotalAmount, "MockPayment", DemoPaymentScenario.Success);
+        payment.MarkSucceeded("tx-1", now);
+
+        var refundAmount = booking.Cancel(now, "Cancelled");
+        var refund = payment.RecordRefund(refundAmount, "Cancelled", "rf-1", now);
+
+        Assert.False(ReferenceEquals(booking.TotalAmount, booking.HotelDetail!.TotalPrice));
+        Assert.False(ReferenceEquals(booking.TotalAmount, payment.Amount));
+        Assert.False(ReferenceEquals(booking.HotelDetail!.TotalPrice, refund.Amount));
+        Assert.False(ReferenceEquals(refundAmount, refund.Amount));
+    }
+
+    [Fact]
     public void CreateHotelBooking_WithEmptyGuestsOrMismatchedTotal_ShouldThrow()
     {
         Assert.Throws<DomainException>(() => CreateSampleHotelBooking(guests: []));
