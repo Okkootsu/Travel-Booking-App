@@ -98,7 +98,7 @@ export async function apiClient<T>(
 
     throw new ApiError(
       response.status,
-      errorData.detail || errorData.title || "Bir hata oluştu.",
+      errorData.detail || errorData.title || "Something went wrong. Please try again.",
       errorData.errors,
     );
   }

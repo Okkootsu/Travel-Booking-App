@@ -8,7 +8,7 @@ export default function SimpleMap({ lat, lng, zoom = 15 }: SimpleMapProps) {
   const mapUrl = `https://maps.google.com/maps?q=${lat},${lng}&z=${zoom}&output=embed`;
 
   return (
-    <div className="w-full h-[400px] rounded-lg overflow-hidden border">
+    <div className="h-[340px] w-full overflow-hidden rounded-2xl border border-[#E4E8EE] bg-[#F7F8FA]">
       <iframe
         src={mapUrl}
         width="100%"
@@ -17,7 +17,7 @@ export default function SimpleMap({ lat, lng, zoom = 15 }: SimpleMapProps) {
         allowFullScreen
         loading="lazy"
         referrerPolicy="no-referrer-when-downgrade"
-        title="Konum Haritası"
+        title="Property location map"
       />
     </div>
   );
