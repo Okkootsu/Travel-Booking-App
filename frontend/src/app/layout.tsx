@@ -1,21 +1,36 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { DM_Sans, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/features/auth/AuthContext";
 import { ClientToaster } from "@/components/ClientToaster";
 
-const inter = Inter({ subsets: ["latin"] });
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-dm-sans",
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-jakarta",
+});
 
 export const metadata: Metadata = {
-  title: "Travel.io",
-  description: "Global travel booking platform",
+  title: "Voyago — Stays & Global Travel Booking",
+  description:
+    "Search, compare, and reserve curated stays worldwide with Voyago.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="tr" className="h-full scroll-smooth" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${dmSans.variable} ${plusJakartaSans.variable} h-full scroll-smooth`}
+      suppressHydrationWarning
+    >
       <body
-        className={`${inter.className} min-h-screen flex flex-col antialiased`}
+        className="min-h-screen flex flex-col antialiased bg-white text-[#0F172A]"
         suppressHydrationWarning
       >
         <AuthProvider>

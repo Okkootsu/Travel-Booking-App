@@ -1,5 +1,9 @@
 import HotelCard from "@/components/HotelCard";
 import { SearchBar } from "@/components/SearchBar";
+import {
+  HotelFiltersSkeleton,
+  HotelsPageSkeleton,
+} from "@/components/Skeleton";
 import { hotelsApi } from "@/features/hotels/api";
 import HotelFilters from "@/features/hotels/components/HotelFilters";
 import PaginationControls from "@/features/hotels/components/PaginationControls";
@@ -10,6 +14,7 @@ import {
 import { HotelSearchItem } from "@/features/hotels/types";
 import { ApiError } from "@/lib/api-client";
 import { PagedResult } from "@/types";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
@@ -32,44 +37,78 @@ export async function HotelsData({ searchParams }: HotelsPageProps) {
     if (error instanceof ApiError) {
       errorMessage = error.message;
     } else {
-      errorMessage = "Oteller yüklenirken beklenmeyen bir hata oluştu.";
+      errorMessage = "Unable to load stays right now. Please try again.";
     }
     console.error("Error fetching hotels:", error);
   }
 
   return (
-    <div className="flex-1 flex flex-col">
-      <div className="max-w-[80%] mx-auto flex justify-center items-center">
-        <SearchBar
-          defaultCheckIn={filters.checkIn}
-          defaultCheckOut={filters.checkOut}
-        />
+    <div className="flex flex-1 flex-col">
+      <div className="border-b border-[#E4E8EE] bg-[#F7F8FA] py-6">
+        <div className="mx-auto flex max-w-7xl justify-center px-4 sm:px-6 lg:px-8">
+          <SearchBar
+            defaultCheckIn={filters.checkIn}
+            defaultCheckOut={filters.checkOut}
+          />
+        </div>
       </div>
 
-      <div className="flex gap-8 py-8 px-36 relative">
-        <Suspense fallback={<div>Loading filters...</div>}>
-          <HotelFilters />
-        </Suspense>
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6 lg:flex-row lg:px-8">
+        <div className="w-full shrink-0 lg:w-72">
+          <Suspense fallback={<HotelFiltersSkeleton />}>
+            <HotelFilters />
+          </Suspense>
+        </div>
 
-        <div className="flex-1 flex flex-col gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h1 className="font-display text-xl font-bold text-[#0F172A]">
+                {filters.destination
+                  ? `Stays in ${filters.destination}`
+                  : "Available stays"}
+              </h1>
+              <p className="text-xs text-[#526074] tabular-nums">
+                {hotelsData
+                  ? `Showing ${hotelsData.items.length} of ${hotelsData.totalCount} properties • ${filters.checkIn} to ${filters.checkOut}`
+                  : `${filters.checkIn} to ${filters.checkOut}`}
+              </p>
+            </div>
+          </div>
+
           {errorMessage ? (
-            <div className="rounded border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
               {errorMessage}
             </div>
+          ) : hotelsData && hotelsData.items.length > 0 ? (
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+              {hotelsData.items.map((hotel) => (
+                <HotelCard
+                  key={hotel.id}
+                  hotel={hotel}
+                  searchQuery={stayQuery}
+                />
+              ))}
+            </div>
           ) : (
-            <div className="flex-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {hotelsData && hotelsData.items.length > 0 ? (
-                hotelsData.items.map((hotel) => (
-                  <HotelCard key={hotel.id} hotel={hotel} searchQuery={stayQuery} />
-                ))
-              ) : (
-                <p>No hotels found.</p>
-              )}
+            <div className="rounded-2xl border border-[#E4E8EE] bg-[#F7F8FA] p-10 text-center">
+              <p className="font-display text-base font-bold text-[#0F172A]">
+                No stays match your current filters
+              </p>
+              <p className="mt-1 text-sm text-[#526074]">
+                Try broadening your price range, clearing amenities, or choosing different dates.
+              </p>
+              <Link
+                href="/hotels"
+                className="mt-4 inline-flex rounded-xl bg-[#0B3B59] px-4 py-2 text-xs font-semibold text-white hover:bg-[#082D45]"
+              >
+                Reset search & filters
+              </Link>
             </div>
           )}
 
           {hotelsData && hotelsData.totalPages > 1 && (
-            <Suspense fallback={<div>Loading pagination...</div>}>
+            <Suspense fallback={<div className="h-10" />}>
               <PaginationControls
                 page={hotelsData.page}
                 totalPages={hotelsData.totalPages}
@@ -86,7 +125,7 @@ export async function HotelsData({ searchParams }: HotelsPageProps) {
 
 export default async function Hotels({ searchParams }: HotelsPageProps) {
   return (
-    <Suspense fallback={<div className="text-center">Loading hotels...</div>}>
+    <Suspense fallback={<HotelsPageSkeleton />}>
       <HotelsData searchParams={searchParams} />
     </Suspense>
   );

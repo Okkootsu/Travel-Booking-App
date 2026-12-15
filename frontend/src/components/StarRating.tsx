@@ -1,5 +1,6 @@
 "use client";
 
+import { Star } from "lucide-react";
 import { useState } from "react";
 
 interface StarRatingProps {
@@ -21,7 +22,7 @@ export default function StarRating({
   };
 
   return (
-    <div style={{ display: "flex", gap: "4px" }}>
+    <div className="flex items-center gap-1">
       {Array.from({ length: totalStars }, (_, index) => {
         const starValue = index + 1;
         const isFilled = starValue <= (hover || value);
@@ -33,19 +34,17 @@ export default function StarRating({
             onClick={() => handleClick(starValue)}
             onMouseEnter={() => setHover(starValue)}
             onMouseLeave={() => setHover(0)}
-            aria-label={`${starValue} yıldız`}
+            aria-label={`${starValue} ${starValue === 1 ? "star" : "stars"}`}
             aria-pressed={value === starValue}
-            style={{
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              padding: 0,
-              fontSize: "28px",
-              color: isFilled ? "#facc15" : "#d1d5db",
-              transition: "color 150ms",
-            }}
+            className="rounded p-0.5 transition-transform hover:scale-110 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B3B59]"
           >
-            ★
+            <Star
+              className={`h-5 w-5 transition-colors ${
+                isFilled
+                  ? "fill-amber-400 text-amber-400"
+                  : "fill-transparent text-slate-300"
+              }`}
+            />
           </button>
         );
       })}

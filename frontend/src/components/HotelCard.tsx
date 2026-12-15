@@ -1,4 +1,5 @@
-import { HotelSearchItem } from "@/features/hotels/types";
+import { HotelSearchItem, PropertyType } from "@/features/hotels/types";
+import { MapPin, Star } from "lucide-react";
 import Link from "next/link";
 
 function formatAmenityLabel(code: string): string {
@@ -6,6 +7,23 @@ function formatAmenityLabel(code: string): string {
     .split("-")
     .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ""))
     .join(" ");
+}
+
+function getPropertyTypeLabel(type: PropertyType): string {
+  switch (type) {
+    case PropertyType.Resort:
+      return "Resort";
+    case PropertyType.Apartment:
+      return "Apartment";
+    case PropertyType.Villa:
+      return "Villa";
+    case PropertyType.BoutiqueHotel:
+      return "Boutique hotel";
+    case PropertyType.Hostel:
+      return "Hostel";
+    default:
+      return "Hotel";
+  }
 }
 
 export default function HotelCard({
@@ -20,65 +38,88 @@ export default function HotelCard({
     : `/hotels/${hotel.id}`;
 
   return (
-    <Link href={href} target="_blank" rel="noopener noreferrer">
-      <div className="bg-white border shadow-lg border-slate-300 rounded-lg flex flex-col cursor-pointer hover:bg-slate-100 transition-transform">
-        <div className="h-44 w-full bg-gray-200 rounded-t-lg relative overflow-hidden">
-          {hotel.hasFreeCancellation && (
-            <div className="absolute top-2 right-2 bg-red-600 rounded p-1 shadow-md flex items-center gap-1">
-              <p className="text-xs font-semibold text-white">
-                Free Cancellation
-              </p>
-            </div>
-          )}
-          {hotel.primaryImageUrl ? (
-            <img
-              src={hotel.primaryImageUrl}
-              alt={hotel.name}
-              className="h-full w-full object-cover rounded-t-lg"
-            />
-          ) : (
-            <div className="h-full w-full flex items-center justify-center text-xs text-slate-500">
-              No image available
-            </div>
-          )}
+    <Link
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-[#E4E8EE] bg-white transition-colors hover:border-[#0B3B59]/45"
+    >
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F7F8FA]">
+        {hotel.hasFreeCancellation && (
+          <span className="absolute right-3 top-3 z-10 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#0E7C7B] shadow-sm">
+            Free cancellation
+          </span>
+        )}
+        {hotel.primaryImageUrl ? (
+          <img
+            src={hotel.primaryImageUrl}
+            alt={hotel.name}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-xs text-[#526074]">
+            No image available
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-1 flex-col gap-3 p-4">
+        <div className="space-y-1">
+          <div className="flex items-center justify-between gap-2 text-xs text-[#526074]">
+            <span className="font-medium">
+              {getPropertyTypeLabel(hotel.propertyType)}
+            </span>
+            <span className="inline-flex items-center gap-0.5 text-amber-400">
+              {Array.from({ length: hotel.starRating }, (_, i) => (
+                <Star key={i} className="h-3.5 w-3.5 fill-amber-400" />
+              ))}
+            </span>
+          </div>
+
+          <h3 className="font-display text-base font-bold leading-snug text-[#0F172A] group-hover:text-[#0B3B59] transition-colors">
+            {hotel.name}
+          </h3>
+
+          <p className="flex items-center gap-1 text-xs text-[#526074]">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#526074]" />
+            <span className="truncate">
+              {hotel.destinationName}, {hotel.country}
+              {hotel.distanceToCenterKm > 0
+                ? ` (${hotel.distanceToCenterKm.toFixed(1)} km from center)`
+                : ""}
+            </span>
+          </p>
         </div>
-        <div className="flex flex-col gap-4 px-3 py-2 h-full">
-          <div>
-            <h3 className="text-lg font-semibold text-black dark:text-white flex gap-2 items-center">
-              {hotel.name}
-            </h3>
-            <p className="text-sm text-gray-600 dark:text-gray-300">
-              {hotel.destinationName}, {hotel.country} • {"★".repeat(hotel.starRating)}
+
+        <div className="flex flex-wrap gap-1.5">
+          {hotel.highlightAmenityCodes.slice(0, 3).map((amenity) => (
+            <span
+              key={amenity}
+              className="rounded-md border border-[#E4E8EE] bg-[#F7F8FA] px-2 py-0.5 text-[11px] font-medium text-[#526074]"
+            >
+              {formatAmenityLabel(amenity)}
+            </span>
+          ))}
+        </div>
+
+        <div className="mt-auto flex items-end justify-between border-t border-[#E4E8EE] pt-3">
+          <div className="flex items-center gap-2">
+            <span className="rounded-lg bg-[#0B3B59] px-2 py-1 text-xs font-bold text-white tabular-nums">
+              {hotel.averageRating.toFixed(1)}
+            </span>
+            <span className="text-xs text-[#526074] tabular-nums">
+              {hotel.reviewCount} reviews
+            </span>
+          </div>
+
+          <div className="text-right tabular-nums">
+            <p className="text-base font-bold text-[#0F172A]">
+              {hotel.lowestNightlyPrice.amount} {hotel.lowestNightlyPrice.currency}
+              <span className="text-xs font-normal text-[#526074]"> / night</span>
             </p>
-          </div>
-          <div className="flex gap-2 flex-wrap flex-1 items-center">
-            {hotel.highlightAmenityCodes.map((amenity) => (
-              <div
-                key={amenity}
-                className="rounded-full flex justify-center items-center bg-stone-800 text-white w-max px-2 py-1 text-xs font-medium h-max"
-              >
-                <p>{formatAmenityLabel(amenity)}</p>
-              </div>
-            ))}
-          </div>
-          <div className="mt-2 flex items-end justify-between">
-            <div className="text-xs flex flex-col gap-1">
-              <p className="font-semibold bg-blue-500 text-white rounded px-2 py-1 w-max">
-                {hotel.averageRating.toFixed(1)}
-              </p>
-              <p>
-                from <span className="font-semibold">{hotel.reviewCount}</span>{" "}
-                reviews
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="text-xs text-slate-500">
-                {hotel.lowestNightlyPrice.amount} {hotel.lowestNightlyPrice.currency} / gece
-              </p>
-              <p className="text-md font-semibold text-black dark:text-white">
-                Toplam: {hotel.lowestTotalPrice.amount} {hotel.lowestTotalPrice.currency}
-              </p>
-            </div>
+            <p className="text-[11px] text-[#526074]">
+              {hotel.lowestTotalPrice.amount} {hotel.lowestTotalPrice.currency} total
+            </p>
           </div>
         </div>
       </div>

@@ -1,5 +1,11 @@
 "use client";
 
+import { addUtcDays, DatePicker } from "@/components/DatePicker";
+import { BedDouble, Check, Users } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
+import toast from "react-hot-toast";
 import {
   buildStayQueryString,
   getDefaultDateRange,
@@ -13,10 +19,6 @@ import {
   RoomOffer,
   RoomTypeDetails,
 } from "../types";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
-import toast from "react-hot-toast";
 
 interface RoomOffersSectionProps {
   roomTypes: RoomTypeDetails[];
@@ -29,17 +31,17 @@ interface RoomOffersSectionProps {
 function getMealPlanLabel(mealPlan: MealPlan): string {
   switch (mealPlan) {
     case MealPlan.RoomOnly:
-      return "Sadece Oda";
+      return "Room only";
     case MealPlan.BreakfastIncluded:
-      return "Kahvaltı Dahil";
+      return "Breakfast included";
     case MealPlan.HalfBoard:
-      return "Yarım Pansiyon";
+      return "Half board";
     case MealPlan.FullBoard:
-      return "Tam Pansiyon";
+      return "Full board";
     case MealPlan.AllInclusive:
-      return "Her Şey Dahil";
+      return "All-inclusive";
     default:
-      return "Standart Plan";
+      return "Standard plan";
   }
 }
 
@@ -47,16 +49,16 @@ function getCancellationLabel(policy: CancellationPolicy): string {
   switch (policy.type) {
     case CancellationType.FreeCancellation:
       return policy.freeCancellationDaysBeforeCheckIn != null
-        ? `Girişten ${policy.freeCancellationDaysBeforeCheckIn} gün öncesine kadar ücretsiz iptal`
-        : "Ücretsiz İptal";
+        ? `Free cancellation up to ${policy.freeCancellationDaysBeforeCheckIn} days before check-in`
+        : "Free cancellation";
     case CancellationType.PartialRefund:
       return policy.penaltyPercentage != null
-        ? `Kısmi İade (%${policy.penaltyPercentage} kesinti)`
-        : "Kısmi İade";
+        ? `Partial refund (${policy.penaltyPercentage}% fee)`
+        : "Partial refund";
     case CancellationType.NonRefundable:
-      return "İade Edilmez";
+      return "Non-refundable";
     default:
-      return "Standart İptal Koşulu";
+      return "Standard policy";
   }
 }
 
@@ -93,35 +95,49 @@ export default function RoomOffersSection({
     const minDate = todayUtc || getDefaultDateRange().checkIn;
 
     if (!isValidDateString(checkIn) || !isValidDateString(checkOut)) {
-      toast.error("Lütfen geçerli bir giriş ve çıkış tarihi seçin.");
+      toast.error("Please select valid check-in and check-out dates.");
       return;
     }
 
     if (checkIn < minDate) {
-      toast.error("Giriş tarihi bugünden önce olamaz.");
+      toast.error("Check-in date cannot be in the past.");
       return;
     }
 
     if (checkOut <= checkIn) {
-      toast.error("Çıkış tarihi giriş tarihinden sonra olmalıdır.");
+      toast.error("Check-out date must be after check-in date.");
       return;
     }
 
     const nights = Math.round(
-      (Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`)) /
+      (Date.parse(`${checkOut}T00:00:00Z`) -
+        Date.parse(`${checkIn}T00:00:00Z`)) /
         86_400_000,
     );
     if (nights > 30) {
-      toast.error("Konaklama süresi en fazla 30 gece olabilir.");
+      toast.error("Maximum stay duration is 30 nights.");
       return;
     }
 
-    if (adults < 1 || adults > 20 || children < 0 || children > 10 || rooms < 1 || rooms > 10) {
-      toast.error("Lütfen geçerli misafir ve oda sayısı girin.");
+    if (
+      adults < 1 ||
+      adults > 20 ||
+      children < 0 ||
+      children > 10 ||
+      rooms < 1 ||
+      rooms > 10
+    ) {
+      toast.error("Please enter valid guest and room counts.");
       return;
     }
 
-    const query = buildStayQueryString({ checkIn, checkOut, adults, children, rooms });
+    const query = buildStayQueryString({
+      checkIn,
+      checkOut,
+      adults,
+      children,
+      rooms,
+    });
     router.push(`${pathname}?${query}`, { scroll: false });
   };
 
@@ -136,42 +152,50 @@ export default function RoomOffersSection({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <form
         onSubmit={handleUpdateOffers}
-        className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm"
+        className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E4E8EE] bg-[#F7F8FA] p-4 text-sm sm:grid-cols-6 sm:items-end"
       >
-        <div className="flex flex-col gap-1">
-          <label htmlFor="offer-checkin" className="text-xs font-semibold text-slate-600">
-            Check-in
-          </label>
-          <input
-            id="offer-checkin"
-            type="date"
-            min={todayUtc || undefined}
-            value={checkIn}
-            onChange={(e) => setCheckIn(e.target.value)}
-            className="rounded border border-slate-300 bg-white px-2 py-1"
-          />
-        </div>
+        <DatePicker
+          id="offer-checkin"
+          label="Check-in"
+          variant="compact"
+          value={checkIn}
+          minDate={todayUtc || undefined}
+          rangeStart={checkIn}
+          rangeEnd={checkOut}
+          onChange={(nextCheckIn) => {
+            setCheckIn(nextCheckIn);
+            if (!checkOut || checkOut <= nextCheckIn) {
+              setCheckOut(addUtcDays(nextCheckIn, 1));
+            }
+          }}
+        />
+
+        <DatePicker
+          id="offer-checkout"
+          label="Check-out"
+          variant="compact"
+          value={checkOut}
+          minDate={
+            checkIn
+              ? addUtcDays(checkIn, 1)
+              : todayUtc
+                ? addUtcDays(todayUtc, 1)
+                : undefined
+          }
+          rangeStart={checkIn}
+          rangeEnd={checkOut}
+          onChange={setCheckOut}
+        />
 
         <div className="flex flex-col gap-1">
-          <label htmlFor="offer-checkout" className="text-xs font-semibold text-slate-600">
-            Check-out
-          </label>
-          <input
-            id="offer-checkout"
-            type="date"
-            min={checkIn || todayUtc || undefined}
-            value={checkOut}
-            onChange={(e) => setCheckOut(e.target.value)}
-            className="rounded border border-slate-300 bg-white px-2 py-1"
-          />
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <label htmlFor="offer-adults" className="text-xs font-semibold text-slate-600">
-            Yetişkin
+          <label
+            htmlFor="offer-adults"
+            className="text-[11px] font-semibold text-[#526074]"
+          >
+            Adults
           </label>
           <input
             id="offer-adults"
@@ -180,13 +204,16 @@ export default function RoomOffersSection({
             max={20}
             value={adults}
             onChange={(e) => setAdults(Math.max(1, Number(e.target.value) || 1))}
-            className="w-16 rounded border border-slate-300 bg-white px-2 py-1"
+            className="rounded-xl border border-[#E4E8EE] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0F172A] tabular-nums focus:border-[#0B3B59] focus:outline-none"
           />
         </div>
 
         <div className="flex flex-col gap-1">
-          <label htmlFor="offer-children" className="text-xs font-semibold text-slate-600">
-            Çocuk
+          <label
+            htmlFor="offer-children"
+            className="text-[11px] font-semibold text-[#526074]"
+          >
+            Children
           </label>
           <input
             id="offer-children"
@@ -194,14 +221,19 @@ export default function RoomOffersSection({
             min={0}
             max={10}
             value={children}
-            onChange={(e) => setChildren(Math.max(0, Number(e.target.value) || 0))}
-            className="w-16 rounded border border-slate-300 bg-white px-2 py-1"
+            onChange={(e) =>
+              setChildren(Math.max(0, Number(e.target.value) || 0))
+            }
+            className="rounded-xl border border-[#E4E8EE] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0F172A] tabular-nums focus:border-[#0B3B59] focus:outline-none"
           />
         </div>
 
         <div className="flex flex-col gap-1">
-          <label htmlFor="offer-rooms" className="text-xs font-semibold text-slate-600">
-            Oda
+          <label
+            htmlFor="offer-rooms"
+            className="text-[11px] font-semibold text-[#526074]"
+          >
+            Rooms
           </label>
           <input
             id="offer-rooms"
@@ -210,28 +242,28 @@ export default function RoomOffersSection({
             max={10}
             value={rooms}
             onChange={(e) => setRooms(Math.max(1, Number(e.target.value) || 1))}
-            className="w-16 rounded border border-slate-300 bg-white px-2 py-1"
+            className="rounded-xl border border-[#E4E8EE] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0F172A] tabular-nums focus:border-[#0B3B59] focus:outline-none"
           />
         </div>
 
         <button
           type="submit"
-          className="rounded bg-blue-600 px-3 py-1.5 font-semibold text-white hover:bg-blue-700 cursor-pointer"
+          className="col-span-2 rounded-xl bg-[#0B3B59] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#082D45] cursor-pointer sm:col-span-1"
         >
-          Teklifleri Güncelle
+          Update prices
         </button>
       </form>
 
       {offerError ? (
-        <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {offerError}
         </div>
       ) : offers.length === 0 ? (
-        <div className="rounded border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
-          Seçilen tarihler ve misafir sayısı için müsait oda teklifi bulunamadı.
+        <div className="rounded-2xl border border-[#E4E8EE] bg-[#F7F8FA] p-6 text-sm text-[#526074]">
+          No room offers are available for the selected dates and guest count.
         </div>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-5">
           {roomTypes.map((room) => {
             const roomOffers = offersByRoomType.get(room.id) ?? [];
             if (roomOffers.length === 0) return null;
@@ -239,23 +271,40 @@ export default function RoomOffersSection({
             return (
               <div
                 key={room.id}
-                className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm flex flex-col gap-3"
+                className="overflow-hidden rounded-2xl border border-[#E4E8EE] bg-white"
               >
-                <div className="flex flex-col gap-1 border-b border-slate-100 pb-2">
-                  <h3 className="text-base font-bold text-slate-900">{room.name}</h3>
-                  <p className="text-sm text-slate-600">{room.description}</p>
-                  <p className="text-xs text-slate-500">
-                    {room.bedConfiguration}
-                    {room.sizeSqm ? ` • ${room.sizeSqm} m²` : ""}
-                    {` • Maks. ${room.maxTotalGuests} misafir (${room.maxAdults} yetişkin, ${room.maxChildren} çocuk)`}
+                <div className="border-b border-[#E4E8EE] bg-[#F7F8FA] p-4 space-y-2">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="font-display text-base font-bold text-[#0F172A]">
+                      {room.name}
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-[#526074]">
+                      <span className="inline-flex items-center gap-1">
+                        <BedDouble className="h-3.5 w-3.5 text-[#0B3B59]" />
+                        {room.bedConfiguration}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="h-3.5 w-3.5 text-[#0B3B59]" />
+                        Up to {room.maxTotalGuests} guests
+                      </span>
+                      {room.sizeSqm && (
+                        <span className="tabular-nums">{room.sizeSqm} m²</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <p className="text-xs leading-relaxed text-[#526074]">
+                    {room.description}
                   </p>
+
                   {room.amenities.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {room.amenities.map((amenity) => (
                         <span
                           key={amenity.id}
-                          className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700"
+                          className="inline-flex items-center gap-1 rounded-md border border-[#E4E8EE] bg-white px-2 py-0.5 text-[11px] font-medium text-[#526074]"
                         >
+                          <Check className="h-3 w-3 text-[#0E7C7B]" />
                           {amenity.name}
                         </span>
                       ))}
@@ -263,7 +312,7 @@ export default function RoomOffersSection({
                   )}
                 </div>
 
-                <div className="flex flex-col gap-2">
+                <div className="divide-y divide-[#E4E8EE]">
                   {roomOffers.map((offer) => {
                     const checkoutParams = new URLSearchParams({
                       hotelId: offer.hotelId,
@@ -277,53 +326,62 @@ export default function RoomOffersSection({
                       rooms: (initialParams.rooms ?? 1).toString(),
                     });
 
+                    const isFreeCancel =
+                      offer.cancellationPolicy.type ===
+                      CancellationType.FreeCancellation;
+
                     return (
                       <div
                         key={offer.offerId}
-                        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded border border-slate-200 bg-slate-50 p-3"
+                        className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center"
                       >
-                        <div className="flex flex-col gap-1">
-                          <span className="font-semibold text-sm text-slate-900">
+                        <div className="space-y-1.5">
+                          <p className="text-sm font-semibold text-[#0F172A]">
                             {offer.ratePlanName}
-                          </span>
-                          <div className="flex flex-wrap gap-2 text-xs">
-                            <span className="rounded bg-blue-100 px-2 py-0.5 font-medium text-blue-800">
+                          </p>
+                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <span className="rounded-md border border-[#E4E8EE] bg-[#F7F8FA] px-2 py-0.5 font-medium text-[#0F172A]">
                               {getMealPlanLabel(offer.mealPlan)}
                             </span>
                             <span
-                              className={`rounded px-2 py-0.5 font-medium ${
-                                offer.cancellationPolicy.type === CancellationType.FreeCancellation
-                                  ? "bg-emerald-100 text-emerald-800"
-                                  : "bg-slate-200 text-slate-700"
+                              className={`rounded-md px-2 py-0.5 font-medium ${
+                                isFreeCancel
+                                  ? "bg-[#0E7C7B]/10 text-[#0E7C7B]"
+                                  : "bg-[#F7F8FA] text-[#526074]"
                               }`}
                             >
                               {getCancellationLabel(offer.cancellationPolicy)}
                             </span>
-                            <span className="text-slate-500">
-                              {offer.availableRoomCount} oda müsait
+                            <span className="text-[#526074] tabular-nums">
+                              {offer.availableRoomCount}{" "}
+                              {offer.availableRoomCount === 1
+                                ? "room left"
+                                : "rooms left"}
                             </span>
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between sm:justify-end gap-4">
-                          <div className="text-left sm:text-right">
-                            <p className="text-xs text-slate-500">
-                              {offer.nightlyPrice.amount} {offer.nightlyPrice.currency} / gece
+                        <div className="flex items-center justify-between gap-5 sm:justify-end">
+                          <div className="text-left sm:text-right tabular-nums">
+                            <p className="text-xs text-[#526074]">
+                              {offer.nightlyPrice.amount}{" "}
+                              {offer.nightlyPrice.currency} / night
                             </p>
-                            <p className="text-base font-bold text-slate-900">
-                              {offer.totalPrice.amount} {offer.totalPrice.currency}
+                            <p className="font-display text-lg font-bold text-[#0F172A]">
+                              {offer.totalPrice.amount}{" "}
+                              {offer.totalPrice.currency}
                             </p>
-                            <p className="text-xs text-slate-500">
-                              Vergi ve ücretler dahil ({offer.taxesAndFees.amount}{" "}
-                              {offer.taxesAndFees.currency})
+                            <p className="text-[11px] text-[#526074]">
+                              Includes {offer.taxesAndFees.amount}{" "}
+                              {offer.taxesAndFees.currency} taxes & fees
                             </p>
                           </div>
 
                           <Link
                             href={`/checkout/hotel?${checkoutParams.toString()}`}
-                            className="rounded bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 whitespace-nowrap"
+                            className="shrink-0 rounded-xl bg-[#0B3B59] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#082D45] whitespace-nowrap"
                           >
-                            Rezerve Et
+                            Reserve
                           </Link>
                         </div>
                       </div>

@@ -1,30 +1,41 @@
 "use client";
 
 import StarRating from "@/components/StarRating";
+import { SlidersHorizontal, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { HotelSortBy, PropertyType } from "../types";
+import { useEffect, useState } from "react";
 import {
   normalizeAmenityCode,
   parseAmenityCodes,
   parseNumberList,
 } from "../search-params";
-import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { HotelSortBy, PropertyType } from "../types";
 
-const PROPERTY_TYPE_OPTIONS = Object.keys(PropertyType)
-  .filter((key) => !Number.isNaN(Number(key)))
-  .map((key) => ({
-    value: Number(key) as PropertyType,
-    label: PropertyType[Number(key)].replace(/([A-Z])/g, " $1").trim(),
-  }));
+const PROPERTY_TYPE_OPTIONS: { value: PropertyType; label: string }[] = [
+  { value: PropertyType.Hotel, label: "Hotel" },
+  { value: PropertyType.Resort, label: "Resort" },
+  { value: PropertyType.Apartment, label: "Apartment" },
+  { value: PropertyType.Villa, label: "Villa" },
+  { value: PropertyType.BoutiqueHotel, label: "Boutique Hotel" },
+  { value: PropertyType.Hostel, label: "Hostel" },
+];
 
 const SORT_OPTIONS: { value: HotelSortBy; label: string }[] = [
-  { value: HotelSortBy.Recommended, label: "Önerilen" },
-  { value: HotelSortBy.PriceAsc, label: "En Düşük Fiyat" },
-  { value: HotelSortBy.PriceDesc, label: "En Yüksek Fiyat" },
-  { value: HotelSortBy.RatingDesc, label: "En Yüksek Puan" },
-  { value: HotelSortBy.ReviewsDesc, label: "En Çok Yorum" },
-  { value: HotelSortBy.DistanceAsc, label: "Merkeze Yakınlık" },
+  { value: HotelSortBy.Recommended, label: "Recommended" },
+  { value: HotelSortBy.PriceAsc, label: "Price: low to high" },
+  { value: HotelSortBy.PriceDesc, label: "Price: high to low" },
+  { value: HotelSortBy.RatingDesc, label: "Highest rated" },
+  { value: HotelSortBy.ReviewsDesc, label: "Most reviewed" },
+  { value: HotelSortBy.DistanceAsc, label: "Closest to center" },
+];
+
+const QUICK_AMENITIES: { code: string; label: string }[] = [
+  { code: "free-wifi", label: "Free Wi-Fi" },
+  { code: "swimming-pool", label: "Pool" },
+  { code: "spa-wellness", label: "Spa" },
+  { code: "restaurant", label: "Restaurant" },
+  { code: "free-parking", label: "Free parking" },
+  { code: "beachfront", label: "Beachfront" },
 ];
 
 const FILTER_PARAM_KEYS = [
@@ -122,7 +133,15 @@ export default function HotelFilters() {
     }, 400);
 
     return () => clearTimeout(timer);
-  }, [minPriceInput, maxPriceInput, urlMinPrice, urlMaxPrice, pathname, router, searchParams]);
+  }, [
+    minPriceInput,
+    maxPriceInput,
+    urlMinPrice,
+    urlMaxPrice,
+    pathname,
+    router,
+    searchParams,
+  ]);
 
   const togglePropertyType = (type: PropertyType, checked: boolean) => {
     const next = checked
@@ -132,6 +151,21 @@ export default function HotelFilters() {
     pushParams((params) => {
       params.delete("propertyTypes");
       next.forEach((item) => params.append("propertyTypes", item.toString()));
+    });
+  };
+
+  const toggleAmenityCode = (code: string) => {
+    const normalized = normalizeAmenityCode(code);
+    if (!normalized) return;
+
+    const exists = selectedAmenityCodes.includes(normalized);
+    const next = exists
+      ? selectedAmenityCodes.filter((c) => c !== normalized)
+      : [...selectedAmenityCodes, normalized];
+
+    pushParams((params) => {
+      params.delete("amenityCodes");
+      next.forEach((c) => params.append("amenityCodes", c));
     });
   };
 
@@ -165,25 +199,31 @@ export default function HotelFilters() {
   };
 
   return (
-    <div className="rounded border-2 bg-slate-100 border-gray-200 w-75 h-full flex flex-col gap-4 p-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold">Filtreler</h2>
+    <aside className="rounded-2xl border border-[#E4E8EE] bg-white p-5 flex flex-col gap-5">
+      <div className="flex items-center justify-between border-b border-[#E4E8EE] pb-3.5">
+        <div className="flex items-center gap-2 text-[#0F172A]">
+          <SlidersHorizontal className="h-4 w-4 text-[#0B3B59]" />
+          <h2 className="font-display text-base font-bold">Filters</h2>
+        </div>
         <button
           type="button"
           onClick={clearFilters}
-          className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
+          className="text-xs font-semibold text-[#0B3B59] hover:underline cursor-pointer"
         >
-          Filtreleri Temizle
+          Reset all
         </button>
       </div>
 
       <div className="flex flex-col gap-2">
-        <label htmlFor="sortBy" className="text-lg font-bold">
-          Sıralama
+        <label
+          htmlFor="sortBy"
+          className="font-display text-sm font-bold text-[#0F172A]"
+        >
+          Sort by
         </label>
         <select
           id="sortBy"
-          className="font-semibold bg-white rounded py-1.5 px-2 text-sm border border-slate-300"
+          className="w-full rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3 py-2 text-sm font-medium text-[#0F172A] focus:border-[#0B3B59] focus:outline-none"
           value={sortBy}
           onChange={(e) => {
             const nextSort = Number(e.target.value) as HotelSortBy;
@@ -204,61 +244,88 @@ export default function HotelFilters() {
         </select>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <h2 className="text-lg font-bold">Fiyat Aralığı</h2>
+      <div className="flex flex-col gap-2.5 border-t border-[#E4E8EE] pt-4">
+        <h3 className="font-display text-sm font-bold text-[#0F172A]">
+          Nightly budget (USD)
+        </h3>
 
-        <div className="flex gap-4 text-sm pr-5 justify-end items-center">
-          <label htmlFor="minPrice">En düşük fiyat:</label>
-          <input
-            type="number"
-            id="minPrice"
-            min={0}
-            className="w-25 font-bold bg-white rounded py-1 px-2"
-            placeholder="100"
-            value={minPriceInput}
-            onChange={(e) => setMinPriceInput(e.target.value)}
-          />
-        </div>
+        <div className="grid grid-cols-2 gap-2.5">
+          <div>
+            <label
+              htmlFor="minPrice"
+              className="mb-1 block text-xs text-[#526074]"
+            >
+              Min
+            </label>
+            <input
+              type="number"
+              id="minPrice"
+              min={0}
+              className="w-full rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3 py-1.5 text-sm font-medium text-[#0F172A] tabular-nums focus:border-[#0B3B59] focus:bg-white focus:outline-none"
+              placeholder="50"
+              value={minPriceInput}
+              onChange={(e) => setMinPriceInput(e.target.value)}
+            />
+          </div>
 
-        <div className="flex gap-4 text-sm pr-5 justify-end items-center">
-          <label htmlFor="maxPrice">En yüksek fiyat:</label>
-          <input
-            type="number"
-            id="maxPrice"
-            min={0}
-            className="w-25 font-bold bg-white rounded py-1 px-2"
-            placeholder="500"
-            value={maxPriceInput}
-            onChange={(e) => setMaxPriceInput(e.target.value)}
-          />
-        </div>
-      </div>
-
-      <div>
-        <div className="flex gap-2 items-center">
-          <h2 className="text-lg font-bold">Yıldız Sayısı:</h2>
-          <StarRating
-            value={selectedStarRating}
-            onRate={(rating) =>
-              pushParams((params) => {
-                params.delete("starRatings");
-                if (rating > 0) {
-                  params.set("starRatings", rating.toString());
-                }
-              })
-            }
-          />
+          <div>
+            <label
+              htmlFor="maxPrice"
+              className="mb-1 block text-xs text-[#526074]"
+            >
+              Max
+            </label>
+            <input
+              type="number"
+              id="maxPrice"
+              min={0}
+              className="w-full rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3 py-1.5 text-sm font-medium text-[#0F172A] tabular-nums focus:border-[#0B3B59] focus:bg-white focus:outline-none"
+              placeholder="500"
+              value={maxPriceInput}
+              onChange={(e) => setMaxPriceInput(e.target.value)}
+            />
+          </div>
         </div>
       </div>
 
-      <div>
-        <div className="flex gap-2 flex-col">
-          <h2 className="text-lg font-bold">Konaklama Türü</h2>
+      <div className="flex flex-col gap-2 border-t border-[#E4E8EE] pt-4">
+        <div className="flex items-center justify-between">
+          <h3 className="font-display text-sm font-bold text-[#0F172A]">
+            Star rating
+          </h3>
+          {selectedStarRating > 0 && (
+            <span className="text-xs font-medium text-[#526074]">
+              {selectedStarRating} {selectedStarRating === 1 ? "star" : "stars"}
+            </span>
+          )}
+        </div>
+        <StarRating
+          value={selectedStarRating}
+          onRate={(rating) =>
+            pushParams((params) => {
+              params.delete("starRatings");
+              if (rating > 0) {
+                params.set("starRatings", rating.toString());
+              }
+            })
+          }
+        />
+      </div>
 
+      <div className="flex flex-col gap-2.5 border-t border-[#E4E8EE] pt-4">
+        <h3 className="font-display text-sm font-bold text-[#0F172A]">
+          Property type
+        </h3>
+
+        <div className="flex flex-col gap-2">
           {PROPERTY_TYPE_OPTIONS.map((typeOption) => {
             const inputId = `property-type-${typeOption.value}`;
             return (
-              <div className="flex gap-2 items-center" key={typeOption.value}>
+              <label
+                htmlFor={inputId}
+                key={typeOption.value}
+                className="flex items-center gap-2.5 text-sm text-[#0F172A] cursor-pointer"
+              >
                 <input
                   id={inputId}
                   type="checkbox"
@@ -267,80 +334,109 @@ export default function HotelFilters() {
                   onChange={(e) =>
                     togglePropertyType(typeOption.value, e.target.checked)
                   }
+                  className="h-4 w-4 rounded border-[#E4E8EE] accent-[#0B3B59] cursor-pointer"
                 />
-                <label htmlFor={inputId}>{typeOption.label}</label>
-              </div>
+                <span>{typeOption.label}</span>
+              </label>
             );
           })}
         </div>
       </div>
 
-      <div>
-        <div className="flex gap-2 flex-col">
-          <h2 className="text-lg font-bold">Olanaklar</h2>
-          <div className="flex gap-4 flex-wrap">
-            <div className="flex gap-2 items-center">
-              <input
-                placeholder="Örn: Free Wifi, Pool"
-                className="border border-slate-300 rounded py-1 px-2 w-[80%] bg-white"
-                value={amenityInput}
-                onChange={(e) => setAmenityInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    addAmenityCode();
-                  }
-                }}
-              />
+      <div className="flex flex-col gap-3 border-t border-[#E4E8EE] pt-4">
+        <h3 className="font-display text-sm font-bold text-[#0F172A]">
+          Amenities
+        </h3>
+
+        <div className="flex flex-wrap gap-1.5">
+          {QUICK_AMENITIES.map((item) => {
+            const active = selectedAmenityCodes.includes(item.code);
+            return (
               <button
+                key={item.code}
                 type="button"
-                className="bg-blue-500 text-white py-1 px-4 rounded hover:bg-blue-600 cursor-pointer"
-                onClick={addAmenityCode}
+                onClick={() => toggleAmenityCode(item.code)}
+                className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                  active
+                    ? "border-[#0B3B59] bg-[#0B3B59] text-white"
+                    : "border-[#E4E8EE] bg-[#F7F8FA] text-[#526074] hover:text-[#0F172A]"
+                }`}
               >
-                Ekle
+                {item.label}
               </button>
-            </div>
-            <div className="flex gap-2 flex-wrap">
-              {selectedAmenityCodes.map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  className="bg-blue-100 text-blue-800 py-1 px-3 rounded-full flex items-center gap-1 text-sm cursor-pointer hover:bg-blue-200"
-                  onClick={() => removeAmenityCode(code)}
-                >
-                  <X className="w-3 h-3 text-red-500" />
-                  <span>{code}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+            );
+          })}
         </div>
+
+        <div className="flex gap-2">
+          <input
+            placeholder="e.g. Free Wifi, Balcony"
+            className="min-w-0 flex-1 rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3 py-1.5 text-xs text-[#0F172A] placeholder:text-[#526074]/70 focus:border-[#0B3B59] focus:bg-white focus:outline-none"
+            value={amenityInput}
+            onChange={(e) => setAmenityInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addAmenityCode();
+              }
+            }}
+          />
+          <button
+            type="button"
+            className="rounded-xl border border-[#E4E8EE] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B3B59] hover:bg-[#F7F8FA] cursor-pointer"
+            onClick={addAmenityCode}
+          >
+            Add
+          </button>
+        </div>
+
+        {selectedAmenityCodes.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {selectedAmenityCodes.map((code) => (
+              <button
+                key={code}
+                type="button"
+                className="inline-flex items-center gap-1 rounded-full border border-[#0E7C7B]/30 bg-[#0E7C7B]/10 px-2.5 py-1 text-xs font-medium text-[#0E7C7B] hover:bg-[#0E7C7B]/15 cursor-pointer"
+                onClick={() => removeAmenityCode(code)}
+              >
+                <span>{code}</span>
+                <X className="h-3 w-3" />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div>
-        <div className="flex gap-4 items-center">
-          <label htmlFor="freeCancellationOnly" className="font-bold text-lg">
-            Ücretsiz İptal:
-          </label>
-          <select
+      <div className="border-t border-[#E4E8EE] pt-4">
+        <label
+          htmlFor="freeCancellationOnly"
+          className="flex items-center justify-between gap-3 cursor-pointer"
+        >
+          <div>
+            <span className="block font-display text-sm font-bold text-[#0F172A]">
+              Free cancellation only
+            </span>
+            <span className="text-xs text-[#526074]">
+              Show refundable stays
+            </span>
+          </div>
+          <input
             id="freeCancellationOnly"
-            className="w-25 font-bold bg-white rounded py-1 px-2"
-            value={freeCancellationOnly ? "true" : "false"}
+            type="checkbox"
+            checked={freeCancellationOnly}
             onChange={(e) =>
               pushParams((params) => {
-                if (e.target.value === "true") {
+                if (e.target.checked) {
                   params.set("freeCancellationOnly", "true");
                 } else {
                   params.delete("freeCancellationOnly");
                 }
               })
             }
-          >
-            <option value="false">Hepsi</option>
-            <option value="true">Var</option>
-          </select>
-        </div>
+            className="h-4 w-4 rounded border-[#E4E8EE] accent-[#0E7C7B] cursor-pointer"
+          />
+        </label>
       </div>
-    </div>
+    </aside>
   );
 }

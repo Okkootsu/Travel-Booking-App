@@ -160,50 +160,50 @@ export interface ProcessDemoPaymentPayload {
 export function getBookingStatusLabel(status: BookingStatus): string {
   switch (status) {
     case BookingStatus.Pending:
-      return "Ödeme Bekliyor";
+      return "Pending payment";
     case BookingStatus.Confirmed:
-      return "Onaylandı";
+      return "Confirmed";
     case BookingStatus.Cancelled:
-      return "İptal Edildi";
+      return "Cancelled";
     case BookingStatus.Failed:
-      return "Başarısız";
+      return "Failed";
     case BookingStatus.RefundPending:
-      return "İade Bekliyor";
+      return "Refund pending";
     case BookingStatus.Refunded:
-      return "İade Edildi";
+      return "Refunded";
     default:
-      return "Bilinmiyor";
+      return "Unknown";
   }
 }
 
 export function getBookingStatusBadgeClass(status: BookingStatus): string {
   switch (status) {
     case BookingStatus.Confirmed:
-      return "bg-emerald-100 text-emerald-800";
+      return "bg-[#0E7C7B]/12 text-[#0E7C7B]";
     case BookingStatus.Pending:
     case BookingStatus.RefundPending:
       return "bg-amber-100 text-amber-800";
     case BookingStatus.Refunded:
     case BookingStatus.Cancelled:
-      return "bg-slate-200 text-slate-700";
+      return "bg-[#F7F8FA] text-[#526074] border border-[#E4E8EE]";
     case BookingStatus.Failed:
       return "bg-red-100 text-red-700";
     default:
-      return "bg-slate-100 text-slate-700";
+      return "bg-[#F7F8FA] text-[#526074]";
   }
 }
 
 export function getPaymentStatusLabel(status: PaymentStatus): string {
   switch (status) {
     case PaymentStatus.Pending:
-      return "Beklemede";
+      return "Pending";
     case PaymentStatus.Succeeded:
-      return "Başarılı";
+      return "Succeeded";
     case PaymentStatus.Failed:
-      return "Başarısız";
+      return "Failed";
     case PaymentStatus.Refunded:
-      return "İade Edildi";
+      return "Refunded";
     default:
-      return "Bilinmiyor";
+      return "Unknown";
   }
 }

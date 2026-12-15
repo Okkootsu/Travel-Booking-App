@@ -1,8 +1,9 @@
 "use client";
 
+import { AuthFormSkeleton } from "@/components/Skeleton";
 import { useAuth } from "@/features/auth/AuthContext";
 import { ApiError } from "@/lib/api-client";
-import { Loader2, X } from "lucide-react";
+import { Compass, Loader2, X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -33,10 +34,10 @@ function LoginForm() {
     try {
       await login({ email, password });
 
-      toast.success("Giriş başarılı! Yönlendiriliyorsunuz...");
+      toast.success("Signed in successfully.");
       window.location.assign(redirect);
     } catch (err) {
-      let msg = "Giriş yapılırken bir hata oluştu. Lütfen tekrar deneyin.";
+      let msg = "Sign in failed. Please check your credentials and try again.";
 
       if (err instanceof ApiError) {
         if (err.errors) {
@@ -56,58 +57,71 @@ function LoginForm() {
 
   return (
     <>
-      <div className="absolute top-0 right-0 p-4">
-        <Link
-          href="/"
-          title="Ana Sayfaya Dön"
-          className="cursor-pointer text-slate-600 hover:text-slate-900 transition rounded-full flex justify-center items-center p-2 hover:bg-slate-100 active:bg-slate-200"
-        >
-          <X className="inline-block" />
-        </Link>
-      </div>
+      <Link
+        href="/"
+        title="Back to Voyago"
+        aria-label="Back to home"
+        className="absolute right-4 top-4 rounded-full p-2 text-[#526074] transition-colors hover:bg-[#F7F8FA] hover:text-[#0F172A]"
+      >
+        <X className="h-4 w-4" />
+      </Link>
 
-      <div className="mb-6 flex flex-col gap-2 justify-cenetr items-center">
-        <h1 className="font-bold text-2xl">Tekrar hoş geldiniz!</h1>
-        <p className="text-slate-600 font-light">
-          Hesabınıza giriş yapmak için lütfen bilgilerinizi girin.
+      <div className="mb-6 flex flex-col items-center gap-2 text-center">
+        <div className="flex justify-center items-center h-full">
+          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#0B3B59] text-white">
+            <Compass className="h-6 w-6" />
+          </span>
+        </div>
+
+        <h1 className="font-display text-2xl font-bold text-[#0F172A]">
+          Welcome back to Voyago
+        </h1>
+        <p className="text-sm text-[#526074]">
+          Sign in to manage your trips and complete reservations.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit}>
-        <div className="mb-4 flex flex-col">
+      {errorMessage && (
+        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
+          {errorMessage}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
           <label
-            className="block text-slate-700 font-medium mb-2"
+            className="text-xs font-semibold text-[#0F172A]"
             htmlFor="email"
           >
-            E-posta
+            Email
           </label>
           <input
-            className="border border-slate-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-100/30"
+            className="rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0B3B59] focus:bg-white focus:outline-none"
             type="email"
             id="email"
             name="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="ornek@email.com"
+            placeholder="you@example.com"
             required
           />
         </div>
 
-        <div className="mb-4 flex flex-col">
+        <div className="flex flex-col gap-1.5">
           <label
-            className="block text-slate-700 font-medium mb-2"
+            className="text-xs font-semibold text-[#0F172A]"
             htmlFor="password"
           >
-            Şifre
+            Password
           </label>
           <input
-            className="border border-slate-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-100/30"
+            className="rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0B3B59] focus:bg-white focus:outline-none"
             type="password"
             id="password"
             name="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Şifrenizi girin"
+            placeholder="Enter your password"
             required
           />
         </div>
@@ -115,31 +129,27 @@ function LoginForm() {
         <button
           disabled={isLoading}
           type="submit"
-          className="mt-4 bg-slate-800 text-white py-2 px-4 rounded-lg hover:bg-slate-700 active:bg-slate-600 transition cursor-pointer w-full"
+          className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B3B59] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#082D45] disabled:opacity-60 cursor-pointer"
         >
           {isLoading ? (
-            <div className="flex justify-center items-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Giriş Yapılıyor...</span>
-            </div>
-          ) : (
             <>
-              <span>Giriş Yap</span>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <span>Signing in...</span>
             </>
+          ) : (
+            <span>Sign in</span>
           )}
         </button>
       </form>
 
-      <div className="mt-4 text-center">
-        <div className="text-slate-600">
-          Hesabınız yok mu?{" "}
-          <Link
-            href={`/register${redirect !== "/dashboard" ? `?redirect=${encodeURIComponent(redirect)}` : ""}`}
-            className="text-blue-500 hover:underline cursor-pointer"
-          >
-            Hemen Kayıt Olun
-          </Link>
-        </div>
+      <div className="mt-5 text-center text-xs text-[#526074]">
+        New to Voyago?{" "}
+        <Link
+          href={`/register${redirect !== "/dashboard" ? `?redirect=${encodeURIComponent(redirect)}` : ""}`}
+          className="font-semibold text-[#0B3B59] hover:underline"
+        >
+          Create an account
+        </Link>
       </div>
     </>
   );
@@ -147,15 +157,9 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div>
-      <div className="relative max-w-md mx-auto mt-10 p-6 bg-white rounded-lg ">
-        <Suspense
-          fallback={
-            <div className="text-center text-sm text-slate-400">
-              Yükleniyor...
-            </div>
-          }
-        >
+    <div className="flex min-h-screen items-center justify-center bg-[#F7F8FA] px-4 py-12">
+      <div className="relative w-full max-w-md rounded-2xl border border-[#E4E8EE] bg-white p-7 shadow-sm">
+        <Suspense fallback={<AuthFormSkeleton fields={2} />}>
           <LoginForm />
         </Suspense>
       </div>

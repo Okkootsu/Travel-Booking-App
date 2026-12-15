@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
@@ -26,34 +27,38 @@ export default function PaginationControls({
   };
 
   return (
-    <div className="flex justify-center my-4">
+    <div className="flex items-center justify-center gap-2 pt-4">
       {hasPreviousPage ? (
         <Link
-          className="px-4 py-2 mx-1 rounded-md bg-gray-200 text-gray-700 hover:bg-gray-300"
+          className="inline-flex items-center gap-1 rounded-xl border border-[#E4E8EE] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F7F8FA] transition-colors"
           href={buildPageHref(page - 1)}
         >
-          Previous
+          <ChevronLeft className="h-4 w-4" />
+          <span>Previous</span>
         </Link>
       ) : (
-        <span className="px-4 py-2 mx-1 rounded-md bg-gray-200 text-gray-700 cursor-not-allowed">
-          Previous
+        <span className="inline-flex items-center gap-1 rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2 text-xs font-semibold text-[#526074]/50 cursor-not-allowed">
+          <ChevronLeft className="h-4 w-4" />
+          <span>Previous</span>
         </span>
       )}
 
-      <span className="px-4 py-2 mx-1 rounded-md bg-gray-200 text-gray-700">
-        Sayfa {page} / {totalPages}
+      <span className="px-3 py-2 text-xs font-medium text-[#526074] tabular-nums">
+        Page {page} of {totalPages}
       </span>
 
       {hasNextPage ? (
         <Link
-          className="px-4 py-2 mx-1 rounded-md bg-gray-200 text-gray-700 hover:bg-gray-300"
+          className="inline-flex items-center gap-1 rounded-xl border border-[#E4E8EE] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F7F8FA] transition-colors"
           href={buildPageHref(page + 1)}
         >
-          Next
+          <span>Next</span>
+          <ChevronRight className="h-4 w-4" />
         </Link>
       ) : (
-        <span className="px-4 py-2 mx-1 rounded-md bg-gray-200 text-gray-700 cursor-not-allowed">
-          Next
+        <span className="inline-flex items-center gap-1 rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2 text-xs font-semibold text-[#526074]/50 cursor-not-allowed">
+          <span>Next</span>
+          <ChevronRight className="h-4 w-4" />
         </span>
       )}
     </div>

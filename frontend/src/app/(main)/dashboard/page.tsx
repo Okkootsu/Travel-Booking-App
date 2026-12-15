@@ -1,5 +1,6 @@
 "use client";
 
+import { DashboardTripsSkeleton } from "@/components/Skeleton";
 import { useAuth } from "@/features/auth/AuthContext";
 import { bookingsApi } from "@/features/bookings/api";
 import {
@@ -9,19 +10,19 @@ import {
   getBookingStatusLabel,
 } from "@/features/bookings/types";
 import { ApiError } from "@/lib/api-client";
-import { Loader2 } from "lucide-react";
+import { Calendar, LogOut } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 
 const STATUS_TABS: { label: string; value: BookingStatus | null }[] = [
-  { label: "Tümü", value: null },
-  { label: "Onaylandı", value: BookingStatus.Confirmed },
-  { label: "Ödeme Bekliyor", value: BookingStatus.Pending },
-  { label: "İade Edildi", value: BookingStatus.Refunded },
-  { label: "İptal", value: BookingStatus.Cancelled },
-  { label: "Başarısız", value: BookingStatus.Failed },
+  { label: "All", value: null },
+  { label: "Confirmed", value: BookingStatus.Confirmed },
+  { label: "Pending payment", value: BookingStatus.Pending },
+  { label: "Refunded", value: BookingStatus.Refunded },
+  { label: "Cancelled", value: BookingStatus.Cancelled },
+  { label: "Failed", value: BookingStatus.Failed },
 ];
 
 export default function Dashboard() {
@@ -46,7 +47,7 @@ export default function Dashboard() {
           toast.error(
             err instanceof ApiError
               ? err.message
-              : "Rezervasyonlar yüklenemedi.",
+              : "Unable to load your bookings.",
           );
         }
       } finally {
@@ -68,20 +69,21 @@ export default function Dashboard() {
   const handleCancel = async (bookingId: string) => {
     setCancellingId(bookingId);
     try {
-      const result = await bookingsApi.cancel(bookingId, "Kullanıcı tarafından iptal edildi");
+      const result = await bookingsApi.cancel(
+        bookingId,
+        "Cancelled by traveler",
+      );
       if (result.refundedAmount.amount > 0) {
         toast.success(
-          `Rezervasyon iptal edildi. İade: ${result.refundedAmount.amount} ${result.refundedAmount.currency}`,
+          `Booking cancelled. Refund issued: ${result.refundedAmount.amount} ${result.refundedAmount.currency}`,
         );
       } else {
-        toast.success("Rezervasyon iptal edildi.");
+        toast.success("Booking cancelled.");
       }
       setReloadTick((t) => t + 1);
     } catch (err) {
       toast.error(
-        err instanceof ApiError
-          ? err.message
-          : "Rezervasyon iptal edilemedi.",
+        err instanceof ApiError ? err.message : "Could not cancel booking.",
       );
     } finally {
       setCancellingId(null);
@@ -89,18 +91,24 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto w-full px-4 py-8 flex flex-col gap-6 flex-1">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E4E8EE] bg-white p-5">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Hesabım & Rezervasyonlarım</h1>
-          <p className="text-sm text-slate-600">E-posta: {user?.email}</p>
+          <h1 className="font-display text-2xl font-bold text-[#0F172A]">
+            My trips
+          </h1>
+          <p className="mt-0.5 text-sm text-[#526074]">
+            Signed in as{" "}
+            <span className="font-medium text-[#0F172A]">{user?.email}</span>
+          </p>
         </div>
         <button
           type="button"
-          className="bg-red-600 hover:bg-red-700 text-white text-sm font-semibold cursor-pointer transition rounded px-4 py-2"
+          className="inline-flex items-center gap-2 rounded-xl border border-[#E4E8EE] bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#F7F8FA] cursor-pointer"
           onClick={handleLogout}
         >
-          Çıkış Yap
+          <LogOut className="h-3.5 w-3.5 text-[#526074]" />
+          <span>Sign out</span>
         </button>
       </div>
 
@@ -113,10 +121,10 @@ export default function Dashboard() {
               setIsLoading(true);
               setStatusFilter(tab.value);
             }}
-            className={`rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer transition ${
+            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               statusFilter === tab.value
-                ? "bg-slate-900 text-white"
-                : "bg-slate-200 text-slate-700 hover:bg-slate-300"
+                ? "bg-[#0B3B59] text-white"
+                : "border border-[#E4E8EE] bg-[#F7F8FA] text-[#526074] hover:text-[#0F172A]"
             }`}
           >
             {tab.label}
@@ -125,18 +133,15 @@ export default function Dashboard() {
       </div>
 
       {isLoading ? (
-        <div className="flex items-center justify-center gap-2 py-12 text-slate-500 text-sm">
-          <Loader2 className="w-4 h-4 animate-spin" />
-          <span>Rezervasyonlar yükleniyor...</span>
-        </div>
+        <DashboardTripsSkeleton />
       ) : bookings.length === 0 ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-600 flex flex-col items-center gap-3">
-          <p>Henüz bu kategoride bir rezervasyonunuz bulunmuyor.</p>
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#E4E8EE] bg-[#F7F8FA] p-10 text-center text-sm text-[#526074]">
+          <p>No reservations found in this category yet.</p>
           <Link
             href="/hotels"
-            className="rounded bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+            className="rounded-xl bg-[#0B3B59] px-4 py-2 text-xs font-semibold text-white hover:bg-[#082D45]"
           >
-            Otel Ara
+            Explore stays
           </Link>
         </div>
       ) : (
@@ -149,47 +154,53 @@ export default function Dashboard() {
             return (
               <div
                 key={booking.id}
-                className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+                className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E4E8EE] bg-white p-5 sm:flex-row sm:items-center"
               >
-                <div className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm text-slate-900">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="text-xs font-bold text-[#0F172A] tabular-nums">
                       {booking.bookingReference}
                     </span>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${getBookingStatusBadgeClass(
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${getBookingStatusBadgeClass(
                         booking.status,
                       )}`}
                     >
                       {getBookingStatusLabel(booking.status)}
                     </span>
                   </div>
-                  <p className="font-semibold text-slate-800">
-                    {booking.hotelName ?? "Konaklama"} — {booking.roomTypeName ?? ""}
+                  <p className="font-display text-base font-bold text-[#0F172A]">
+                    {booking.hotelName ?? "Stay reservation"}
+                    {booking.roomTypeName ? ` — ${booking.roomTypeName}` : ""}
                   </p>
                   {booking.checkIn && booking.checkOut && (
-                    <p className="text-xs text-slate-500">
-                      {booking.checkIn} → {booking.checkOut} • {booking.rooms ?? 1} Oda
+                    <p className="flex items-center gap-1.5 text-xs text-[#526074] tabular-nums">
+                      <Calendar className="h-3.5 w-3.5" />
+                      <span>
+                        {booking.checkIn} to {booking.checkOut} •{" "}
+                        {booking.rooms ?? 1}{" "}
+                        {(booking.rooms ?? 1) === 1 ? "room" : "rooms"}
+                      </span>
                     </p>
                   )}
                 </div>
 
-                <div className="flex items-center justify-between sm:justify-end gap-3">
-                  <p className="font-bold text-slate-900">
+                <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+                  <p className="font-display text-base font-bold text-[#0F172A] tabular-nums">
                     {booking.totalAmount.amount} {booking.totalAmount.currency}
                   </p>
 
                   <Link
                     href={`/checkout/payment/${booking.id}`}
-                    className={`rounded px-3 py-1.5 text-xs font-semibold ${
+                    className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
                       booking.status === BookingStatus.Pending
-                        ? "bg-blue-600 text-white hover:bg-blue-700"
-                        : "border border-slate-300 text-slate-700 hover:bg-slate-100"
+                        ? "bg-[#0B3B59] text-white hover:bg-[#082D45]"
+                        : "border border-[#E4E8EE] bg-white text-[#0F172A] hover:bg-[#F7F8FA]"
                     }`}
                   >
                     {booking.status === BookingStatus.Pending
-                      ? "Ödemeyi Tamamla"
-                      : "Detaylar"}
+                      ? "Complete payment"
+                      : "View details"}
                   </Link>
 
                   {canCancel && (
@@ -197,9 +208,11 @@ export default function Dashboard() {
                       type="button"
                       disabled={cancellingId === booking.id}
                       onClick={() => handleCancel(booking.id)}
-                      className="rounded border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60 cursor-pointer"
+                      className="rounded-xl border border-red-200 px-3.5 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-60 cursor-pointer"
                     >
-                      {cancellingId === booking.id ? "İptal Ediliyor..." : "İptal Et"}
+                      {cancellingId === booking.id
+                        ? "Cancelling..."
+                        : "Cancel booking"}
                     </button>
                   )}
                 </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckoutPaymentSkeleton } from "@/components/Skeleton";
 import { bookingsApi, paymentsApi } from "@/features/bookings/api";
 import {
   BookingDetails,
@@ -10,7 +11,7 @@ import {
   getPaymentStatusLabel,
 } from "@/features/bookings/types";
 import { ApiError } from "@/lib/api-client";
-import { Loader2 } from "lucide-react";
+import { Check, Info, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -23,18 +24,21 @@ const DEMO_SCENARIOS: {
 }[] = [
   {
     value: DemoPaymentScenario.Success,
-    title: "SUCCESS — Başarılı Ödeme",
-    description: "Ödeme onaylanır, rezervasyon durumu Confirmed olur.",
+    title: "Success — Confirm reservation",
+    description:
+      "Simulates an approved charge and immediately confirms your booking.",
   },
   {
     value: DemoPaymentScenario.Failed,
-    title: "FAILED — Başarısız Ödeme",
-    description: "Ödeme reddedilir, rezervasyon Failed olur ve oda stoğu açılır.",
+    title: "Failed — Declined payment",
+    description:
+      "Simulates a declined payment, marks the booking as failed, and releases room inventory.",
   },
   {
     value: DemoPaymentScenario.Pending,
-    title: "PENDING — Bekleyen Ödeme",
-    description: "Ödeme ve rezervasyon beklemede kalır.",
+    title: "Pending — Awaiting confirmation",
+    description:
+      "Leaves both payment and reservation in a pending state for later review.",
   },
 ];
 
@@ -63,7 +67,7 @@ function CheckoutPaymentContent() {
           setError(
             err instanceof ApiError
               ? err.message
-              : "Rezervasyon detayları yüklenemedi.",
+              : "Unable to load reservation details.",
           );
         }
       } finally {
@@ -86,15 +90,15 @@ function CheckoutPaymentContent() {
       setBooking(updated);
 
       if (updated.status === BookingStatus.Confirmed) {
-        toast.success("Demo ödeme başarılı! Rezervasyonunuz onaylandı.");
+        toast.success("Demo payment succeeded. Your reservation is confirmed.");
       } else if (updated.status === BookingStatus.Failed) {
-        toast.error("Demo ödeme başarısız oldu. Rezervasyon onaylanmadı.");
+        toast.error("Demo payment failed. Reservation was not confirmed.");
       } else {
-        toast("Ödeme beklemede.");
+        toast("Payment recorded as pending.");
       }
     } catch (err) {
       toast.error(
-        err instanceof ApiError ? err.message : "Ödeme işlemi başarısız.",
+        err instanceof ApiError ? err.message : "Payment processing failed.",
       );
     } finally {
       setIsProcessing(false);
@@ -102,21 +106,19 @@ function CheckoutPaymentContent() {
   };
 
   if (isLoading) {
-    return (
-      <div className="max-w-4xl mx-auto p-8 flex items-center justify-center gap-2 text-slate-600">
-        <Loader2 className="w-5 h-5 animate-spin" />
-        <span>Rezervasyon yükleniyor...</span>
-      </div>
-    );
+    return <CheckoutPaymentSkeleton />;
   }
 
   if (error || !booking) {
     return (
-      <div className="max-w-3xl mx-auto p-8">
-        <div className="rounded border border-red-200 bg-red-50 p-4 text-sm text-red-700 flex flex-col gap-3">
-          <p>{error ?? "Rezervasyon bulunamadı."}</p>
-          <Link href="/dashboard" className="text-blue-600 font-semibold hover:underline">
-            Rezervasyonlarıma Dön
+      <div className="mx-auto max-w-3xl px-4 py-10">
+        <div className="flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+          <p>{error ?? "Reservation not found."}</p>
+          <Link
+            href="/dashboard"
+            className="font-semibold text-[#0B3B59] hover:underline"
+          >
+            Go to my trips
           </Link>
         </div>
       </div>
@@ -124,19 +126,30 @@ function CheckoutPaymentContent() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 flex flex-col gap-6">
-      <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6">
+      <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-[#526074]">
+        <span className="inline-flex items-center gap-1 rounded-full bg-[#0E7C7B]/12 px-3 py-1 text-[#0E7C7B]">
+          <Check className="h-3.5 w-3.5" />
+          1. Guest details
+        </span>
+        <span className="h-px w-6 bg-[#E4E8EE]" />
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0B3B59] px-3 py-1 text-white">
+          2. Demo payment & confirmation
+        </span>
+      </div>
+
+      <div className="flex flex-col gap-5 rounded-2xl border border-[#E4E8EE] bg-white p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E8EE] pb-4">
           <div>
-            <p className="text-xs font-semibold uppercase text-slate-400">
-              Rezervasyon Referansı
+            <p className="text-xs font-semibold text-[#526074]">
+              Booking reference
             </p>
-            <h1 className="text-2xl font-bold text-slate-900">
+            <h1 className="font-display text-2xl font-bold text-[#0F172A] tabular-nums">
               {booking.bookingReference}
             </h1>
           </div>
           <span
-            className={`rounded-full px-3 py-1 text-xs font-bold ${getBookingStatusBadgeClass(
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${getBookingStatusBadgeClass(
               booking.status,
             )}`}
           >
@@ -145,45 +158,63 @@ function CheckoutPaymentContent() {
         </div>
 
         {booking.hotelDetail && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-            <div className="flex flex-col gap-1">
-              <p className="font-bold text-base text-slate-900">
+          <div className="grid grid-cols-1 gap-6 text-sm sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <p className="font-display text-base font-bold text-[#0F172A]">
                 {booking.hotelDetail.hotelName}
               </p>
-              <p className="text-slate-600">{booking.hotelDetail.hotelAddress}</p>
-              <p>
-                <span className="font-semibold">Oda:</span>{" "}
-                {booking.hotelDetail.roomTypeName}
+              <p className="text-xs text-[#526074]">
+                {booking.hotelDetail.hotelAddress}
               </p>
-              <p>
-                <span className="font-semibold">Plan:</span>{" "}
-                {booking.hotelDetail.ratePlanName}
+              <p className="text-xs text-[#0F172A]">
+                <span className="text-[#526074]">Room:</span>{" "}
+                <span className="font-semibold">
+                  {booking.hotelDetail.roomTypeName}
+                </span>
+              </p>
+              <p className="text-xs text-[#0F172A]">
+                <span className="text-[#526074]">Rate plan:</span>{" "}
+                <span className="font-semibold">
+                  {booking.hotelDetail.ratePlanName}
+                </span>
               </p>
             </div>
 
-            <div className="flex flex-col gap-1">
+            <div className="space-y-1.5 text-xs tabular-nums">
               <p>
-                <span className="font-semibold">Tarih:</span>{" "}
-                {booking.hotelDetail.checkIn} → {booking.hotelDetail.checkOut} (
-                {booking.hotelDetail.nights} gece)
+                <span className="text-[#526074]">Stay dates:</span>{" "}
+                <span className="font-semibold text-[#0F172A]">
+                  {booking.hotelDetail.checkIn} to {booking.hotelDetail.checkOut}{" "}
+                  ({booking.hotelDetail.nights}{" "}
+                  {booking.hotelDetail.nights === 1 ? "night" : "nights"})
+                </span>
               </p>
               <p>
-                <span className="font-semibold">Misafir / Oda:</span>{" "}
-                {booking.hotelDetail.adults} Yetişkin,{" "}
-                {booking.hotelDetail.children} Çocuk, {booking.hotelDetail.rooms} Oda
+                <span className="text-[#526074]">Occupancy:</span>{" "}
+                <span className="font-semibold text-[#0F172A]">
+                  {booking.hotelDetail.adults} adults,{" "}
+                  {booking.hotelDetail.children} children,{" "}
+                  {booking.hotelDetail.rooms}{" "}
+                  {booking.hotelDetail.rooms === 1 ? "room" : "rooms"}
+                </span>
               </p>
               <p>
-                <span className="font-semibold">Ara Toplam:</span>{" "}
-                {booking.hotelDetail.baseSubtotal.amount}{" "}
-                {booking.hotelDetail.baseSubtotal.currency}
+                <span className="text-[#526074]">Subtotal:</span>{" "}
+                <span className="font-medium text-[#0F172A]">
+                  {booking.hotelDetail.baseSubtotal.amount}{" "}
+                  {booking.hotelDetail.baseSubtotal.currency}
+                </span>
               </p>
               <p>
-                <span className="font-semibold">Vergi ve Ücretler:</span>{" "}
-                {booking.hotelDetail.taxesAndFees.amount}{" "}
-                {booking.hotelDetail.taxesAndFees.currency}
+                <span className="text-[#526074]">Taxes & fees:</span>{" "}
+                <span className="font-medium text-[#0F172A]">
+                  {booking.hotelDetail.taxesAndFees.amount}{" "}
+                  {booking.hotelDetail.taxesAndFees.currency}
+                </span>
               </p>
-              <p className="text-base font-bold text-slate-900">
-                Toplam: {booking.totalAmount.amount} {booking.totalAmount.currency}
+              <p className="pt-1 font-display text-base font-bold text-[#0F172A]">
+                Total: {booking.totalAmount.amount}{" "}
+                {booking.totalAmount.currency}
               </p>
             </div>
           </div>
@@ -191,23 +222,26 @@ function CheckoutPaymentContent() {
       </div>
 
       {booking.status === BookingStatus.Pending ? (
-        <div className="rounded-lg border border-blue-200 bg-white p-6 shadow-sm flex flex-col gap-4">
-          <div className="rounded bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800">
-            Bu bir demo ödeme simülasyonudur. Gerçek kart bilgisi alınmaz ve gerçek ödeme yapılmaz.
+        <div className="flex flex-col gap-5 rounded-2xl border border-[#E4E8EE] bg-white p-6">
+          <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+            <span>
+              Demo checkout environment: no real card details are collected and no actual payment is charged.
+            </span>
           </div>
 
-          <h2 className="text-lg font-bold text-slate-900">
-            Demo Ödeme Senaryosu Seçin
+          <h2 className="font-display text-lg font-bold text-[#0F172A]">
+            Choose a simulated payment outcome
           </h2>
 
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2.5">
             {DEMO_SCENARIOS.map((item) => (
               <label
                 key={item.value}
-                className={`flex items-start gap-3 rounded border p-3 cursor-pointer ${
+                className={`flex items-start gap-3 rounded-xl border p-3.5 transition-colors cursor-pointer ${
                   scenario === item.value
-                    ? "border-blue-600 bg-blue-50"
-                    : "border-slate-200 hover:bg-slate-50"
+                    ? "border-[#0B3B59] bg-[#F7F8FA]"
+                    : "border-[#E4E8EE] hover:bg-[#F7F8FA]/60"
                 }`}
               >
                 <input
@@ -215,11 +249,13 @@ function CheckoutPaymentContent() {
                   name="demoScenario"
                   checked={scenario === item.value}
                   onChange={() => setScenario(item.value)}
-                  className="mt-1"
+                  className="mt-1 accent-[#0B3B59]"
                 />
                 <div>
-                  <p className="text-sm font-bold text-slate-900">{item.title}</p>
-                  <p className="text-xs text-slate-600">{item.description}</p>
+                  <p className="text-sm font-semibold text-[#0F172A]">
+                    {item.title}
+                  </p>
+                  <p className="text-xs text-[#526074]">{item.description}</p>
                 </div>
               </label>
             ))}
@@ -229,61 +265,66 @@ function CheckoutPaymentContent() {
             type="button"
             disabled={isProcessing}
             onClick={handleDemoCheckout}
-            className="rounded-lg bg-blue-600 px-4 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60 cursor-pointer flex items-center justify-center gap-2"
+            className="flex items-center justify-center gap-2 rounded-xl bg-[#0B3B59] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#082D45] disabled:opacity-60 cursor-pointer tabular-nums"
           >
-            {isProcessing && <Loader2 className="w-4 h-4 animate-spin" />}
+            {isProcessing && <Loader2 className="h-4 w-4 animate-spin" />}
             <span>
-              Demo Ödemeyi Tamamla ({booking.totalAmount.amount}{" "}
+              Complete demo payment ({booking.totalAmount.amount}{" "}
               {booking.totalAmount.currency})
             </span>
           </button>
         </div>
       ) : (
-        <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm flex flex-col gap-3 text-sm">
-          <h2 className="text-lg font-bold text-slate-900">Ödeme Özeti</h2>
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#E4E8EE] bg-white p-6 text-sm">
+          <h2 className="font-display text-lg font-bold text-[#0F172A]">
+            Payment summary
+          </h2>
           {booking.latestPayment ? (
-            <>
+            <div className="space-y-1.5 text-xs">
               <p>
-                <span className="font-semibold">Ödeme Durumu:</span>{" "}
-                {getPaymentStatusLabel(booking.latestPayment.status)}
+                <span className="text-[#526074]">Payment status:</span>{" "}
+                <span className="font-semibold text-[#0F172A]">
+                  {getPaymentStatusLabel(booking.latestPayment.status)}
+                </span>
               </p>
               {booking.latestPayment.providerTransactionId && (
                 <p>
-                  <span className="font-semibold">İşlem No:</span>{" "}
-                  {booking.latestPayment.providerTransactionId}
+                  <span className="text-[#526074]">Transaction ID:</span>{" "}
+                  <span className="font-medium text-[#0F172A]">
+                    {booking.latestPayment.providerTransactionId}
+                  </span>
                 </p>
               )}
               {booking.latestPayment.failureReason && (
                 <p className="text-red-600">
-                  <span className="font-semibold">Hata Nedeni:</span>{" "}
+                  <span className="font-semibold">Failure reason:</span>{" "}
                   {booking.latestPayment.failureReason}
                 </p>
               )}
               {booking.latestPayment.refunds.length > 0 && (
-                <p className="text-emerald-700">
-                  <span className="font-semibold">İade:</span>{" "}
-                  {booking.latestPayment.refunds[0].amount.amount}{" "}
+                <p className="font-medium text-[#0E7C7B]">
+                  Refunded: {booking.latestPayment.refunds[0].amount.amount}{" "}
                   {booking.latestPayment.refunds[0].amount.currency} (
                   {booking.latestPayment.refunds[0].providerRefundId})
                 </p>
               )}
-            </>
+            </div>
           ) : (
-            <p className="text-slate-600">Ödeme kaydı bulunmuyor.</p>
+            <p className="text-xs text-[#526074]">No payment record on file.</p>
           )}
 
-          <div className="flex gap-3 pt-2">
+          <div className="flex flex-wrap gap-3 pt-2">
             <Link
               href="/dashboard"
-              className="rounded bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+              className="rounded-xl bg-[#0B3B59] px-4 py-2 text-xs font-semibold text-white hover:bg-[#082D45]"
             >
-              Rezervasyonlarıma Git
+              View my trips
             </Link>
             <Link
               href="/hotels"
-              className="rounded border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              className="rounded-xl border border-[#E4E8EE] bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F7F8FA]"
             >
-              Yeni Arama Yap
+              Browse more stays
             </Link>
           </div>
         </div>
@@ -294,13 +335,7 @@ function CheckoutPaymentContent() {
 
 export default function CheckoutPaymentPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="p-8 text-center text-sm text-slate-500">
-          Ödeme sayfası yükleniyor...
-        </div>
-      }
-    >
+    <Suspense fallback={<CheckoutPaymentSkeleton />}>
       <CheckoutPaymentContent />
     </Suspense>
   );
