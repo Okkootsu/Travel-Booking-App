@@ -58,6 +58,23 @@ export interface GetRoomOffersParams {
   rooms?: number;
 }
 
+export interface DestinationListItem {
+  id: string;
+  name: string;
+  country: string;
+  countryCode: string;
+  slug: string;
+  imageUrl: string | null;
+  isFeatured: boolean;
+  activeHotelCount: number;
+}
+
+export interface GetDestinationsParams {
+  search?: string;
+  featuredOnly?: boolean;
+  limit?: number;
+}
+
 export interface GetHotelDetailsParams {
   idOrSlug: string;
 }

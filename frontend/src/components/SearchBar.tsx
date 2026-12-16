@@ -1,16 +1,22 @@
 "use client";
 
 import { addUtcDays, DatePicker } from "@/components/DatePicker";
+import { DestinationAutocomplete } from "@/components/DestinationAutocomplete";
 import {
   getDefaultDateRange,
   isValidDateString,
 } from "@/features/hotels/search-params";
-import { MapPin, Minus, Plus, Search, Users } from "lucide-react";
+import { Minus, Plus, Search, Users } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 
-type ActivePopover = "none" | "checkIn" | "checkOut" | "guests";
+type ActivePopover =
+  | "none"
+  | "destination"
+  | "checkIn"
+  | "checkOut"
+  | "guests";
 
 interface SearchBarProps {
   defaultCheckIn?: string;
@@ -165,25 +171,26 @@ export function SearchBar({
       className="w-full max-w-5xl rounded-2xl border border-[#E4E8EE] bg-white p-2 shadow-lg shadow-slate-900/10"
     >
       <div className="grid grid-cols-1 items-stretch divide-y divide-[#E4E8EE] lg:grid-cols-[1.35fr_1fr_1fr_1.35fr_auto] lg:divide-x lg:divide-y-0">
-        <div className="flex items-center gap-3 px-3.5 py-2.5">
-          <MapPin className="h-4 w-4 shrink-0 text-[#0B3B59]" />
-          <div className="min-w-0 flex-1 text-left">
-            <label
-              htmlFor="search-destination"
-              className="block text-[11px] font-semibold text-[#526074]"
-            >
-              Where to
-            </label>
-            <input
-              type="text"
-              name="destination"
-              id="search-destination"
-              className="w-full bg-transparent text-sm font-medium text-[#0F172A] placeholder:text-[#526074]/70 focus:outline-none"
-              placeholder="City, country, or property"
-              value={destination}
-              onChange={(e) => setDestination(e.target.value)}
-            />
-          </div>
+        <div className="flex items-center">
+          <DestinationAutocomplete
+            id="search-destination"
+            name="destination"
+            value={destination}
+            onChange={setDestination}
+            isOpen={activePopover === "destination"}
+            onOpenChange={(open) =>
+              setActivePopover(open ? "destination" : "none")
+            }
+            checkIn={checkIn}
+            checkOut={checkOut}
+            onSelect={() => {
+              if (!checkIn) {
+                setActivePopover("checkIn");
+              } else {
+                setActivePopover("none");
+              }
+            }}
+          />
         </div>
 
         <div className="flex items-center">
