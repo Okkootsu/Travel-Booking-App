@@ -1,6 +1,8 @@
 import { PagedResult } from "@/types";
 import { apiClient } from "@/lib/api-client";
 import {
+  DestinationListItem,
+  GetDestinationsParams,
   GetRoomOffersParams,
   HotelDetails,
   HotelSearchItem,
@@ -9,7 +11,29 @@ import {
 } from "./types";
 
 export const hotelsApi = {
-  searchHotels: (params: SearchHotelsParams): Promise<PagedResult<HotelSearchItem>> => {
+  getDestinations: (
+    params: GetDestinationsParams = {},
+    options?: { signal?: AbortSignal },
+  ): Promise<DestinationListItem[]> => {
+    const query = new URLSearchParams();
+
+    if (params.search) query.append("search", params.search);
+    if (params.featuredOnly != null) {
+      query.append("featuredOnly", String(params.featuredOnly));
+    }
+    if (params.limit != null) query.append("limit", params.limit.toString());
+
+    const queryString = query.toString();
+    return apiClient<DestinationListItem[]>(
+      `/destinations${queryString ? `?${queryString}` : ""}`,
+      { cache: "no-store", signal: options?.signal },
+    );
+  },
+
+  searchHotels: (
+    params: SearchHotelsParams,
+    options?: { signal?: AbortSignal },
+  ): Promise<PagedResult<HotelSearchItem>> => {
     const query = new URLSearchParams();
 
     if (params.destination) query.append("destination", params.destination);
@@ -49,7 +73,7 @@ export const hotelsApi = {
 
     return apiClient<PagedResult<HotelSearchItem>>(
       `/hotels/search?${query.toString()}`,
-      { cache: "no-store" },
+      { cache: "no-store", signal: options?.signal },
     );
   },
 
