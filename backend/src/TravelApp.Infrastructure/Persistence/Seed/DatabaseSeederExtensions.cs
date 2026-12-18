@@ -12,4 +12,13 @@ public static class DatabaseSeederExtensions
         var seeder = scope.ServiceProvider.GetRequiredService<AccommodationDataSeeder>();
         await seeder.SeedAsync(cancellationToken);
     }
+
+    public static async Task SeedFlightCatalogDataAsync(
+        this IServiceProvider serviceProvider,
+        CancellationToken cancellationToken = default)
+    {
+        await using var scope = serviceProvider.CreateAsyncScope();
+        var seeder = scope.ServiceProvider.GetRequiredService<FlightCatalogDataSeeder>();
+        await seeder.SeedAsync(cancellationToken);
+    }
 }

@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TravelApp.Application.Features.Bookings.Commands.CancelBooking;
+using TravelApp.Application.Features.Bookings.Commands.CreateFlightBooking;
 using TravelApp.Application.Features.Bookings.Commands.CreateHotelBooking;
 using TravelApp.Application.Features.Bookings.Models;
 using TravelApp.Application.Features.Bookings.Queries.GetBookingById;
@@ -30,6 +31,19 @@ public class BookingsController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> CreateHotelBooking(
         [FromBody] CreateHotelBookingCommand command,
+        CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(command, cancellationToken);
+        return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+    }
+
+    [HttpPost("flight")]
+    [ProducesResponseType(typeof(BookingDetailsDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CreateFlightBooking(
+        [FromBody] CreateFlightBookingCommand command,
         CancellationToken cancellationToken)
     {
         var result = await _mediator.Send(command, cancellationToken);

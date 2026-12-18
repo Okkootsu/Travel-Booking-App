@@ -22,6 +22,102 @@ namespace TravelApp.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("TravelApp.Domain.Entities.Airline", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("IataCode")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)");
+
+                    b.Property<string>("IcaoCode")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LogoUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IataCode")
+                        .IsUnique();
+
+                    b.HasIndex("IcaoCode")
+                        .IsUnique()
+                        .HasFilter("\"IcaoCode\" IS NOT NULL");
+
+                    b.ToTable("Airlines", (string)null);
+                });
+
+            modelBuilder.Entity("TravelApp.Domain.Entities.Airport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("IataCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("IcaoCode")
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IataCode")
+                        .IsUnique();
+
+                    b.HasIndex("IcaoCode")
+                        .IsUnique()
+                        .HasFilter("\"IcaoCode\" IS NOT NULL");
+
+                    b.HasIndex("CityId", "IsActive");
+
+                    b.ToTable("Airports", (string)null);
+                });
+
             modelBuilder.Entity("TravelApp.Domain.Entities.Amenity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -128,7 +224,6 @@ namespace TravelApp.Infrastructure.Migrations
             modelBuilder.Entity("TravelApp.Domain.Entities.BookingGuest", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("BookingId")
@@ -162,6 +257,121 @@ namespace TravelApp.Infrastructure.Migrations
                     b.HasIndex("BookingId");
 
                     b.ToTable("BookingGuests", (string)null);
+                });
+
+            modelBuilder.Entity("TravelApp.Domain.Entities.BookingPassenger", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("DateOfBirth")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("FlightBookingDetailId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsPrimaryPassenger")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("PassengerType")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FlightBookingDetailId");
+
+                    b.ToTable("BookingPassengers", (string)null);
+                });
+
+            modelBuilder.Entity("TravelApp.Domain.Entities.City", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CountryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("IataCode")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IataCode");
+
+                    b.HasIndex("CountryId", "Name");
+
+                    b.ToTable("Cities", (string)null);
+                });
+
+            modelBuilder.Entity("TravelApp.Domain.Entities.Country", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("IsoCode")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsoCode")
+                        .IsUnique();
+
+                    b.HasIndex("Name");
+
+                    b.ToTable("Countries", (string)null);
                 });
 
             modelBuilder.Entity("TravelApp.Domain.Entities.Destination", b =>
@@ -217,6 +427,92 @@ namespace TravelApp.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("Destinations", (string)null);
+                });
+
+            modelBuilder.Entity("TravelApp.Domain.Entities.FlightBookingDetail", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("CabinClass")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DemoTicketReference")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTime>("DepartureAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DestinationAirportCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("DestinationCityName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("OfferId")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("OriginAirportCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("OriginCityName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int>("OutboundStops")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PassengerCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PrimaryAirlineCode")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)");
+
+                    b.Property<string>("PrimaryAirlineName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("ProviderCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime?>("ReturnDepartureAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("TripType")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookingId")
+                        .IsUnique();
+
+                    b.HasIndex("DepartureAtUtc");
+
+                    b.ToTable("FlightBookingDetails", (string)null);
                 });
 
             modelBuilder.Entity("TravelApp.Domain.Entities.Hotel", b =>
@@ -301,7 +597,6 @@ namespace TravelApp.Infrastructure.Migrations
             modelBuilder.Entity("TravelApp.Domain.Entities.HotelBookingDetail", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<int>("Adults")
@@ -381,7 +676,6 @@ namespace TravelApp.Infrastructure.Migrations
             modelBuilder.Entity("TravelApp.Domain.Entities.HotelImage", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<string>("AltText")
@@ -477,7 +771,6 @@ namespace TravelApp.Infrastructure.Migrations
             modelBuilder.Entity("TravelApp.Domain.Entities.Refund", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -514,7 +807,6 @@ namespace TravelApp.Infrastructure.Migrations
             modelBuilder.Entity("TravelApp.Domain.Entities.RoomType", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<string>("BedConfiguration")
@@ -614,6 +906,39 @@ namespace TravelApp.Infrastructure.Migrations
                     b.ToTable("Users", (string)null);
                 });
 
+            modelBuilder.Entity("TravelApp.Domain.Entities.Airport", b =>
+                {
+                    b.HasOne("TravelApp.Domain.Entities.City", null)
+                        .WithMany()
+                        .HasForeignKey("CityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.OwnsOne("TravelApp.Domain.ValueObjects.GeoLocation", "Location", b1 =>
+                        {
+                            b1.Property<Guid>("AirportId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<double>("Latitude")
+                                .HasColumnType("double precision")
+                                .HasColumnName("Latitude");
+
+                            b1.Property<double>("Longitude")
+                                .HasColumnType("double precision")
+                                .HasColumnName("Longitude");
+
+                            b1.HasKey("AirportId");
+
+                            b1.ToTable("Airports");
+
+                            b1.WithOwner()
+                                .HasForeignKey("AirportId");
+                        });
+
+                    b.Navigation("Location")
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TravelApp.Domain.Entities.Booking", b =>
                 {
                     b.HasOne("TravelApp.Domain.Entities.User", null)
@@ -659,6 +984,24 @@ namespace TravelApp.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TravelApp.Domain.Entities.BookingPassenger", b =>
+                {
+                    b.HasOne("TravelApp.Domain.Entities.FlightBookingDetail", null)
+                        .WithMany("Passengers")
+                        .HasForeignKey("FlightBookingDetailId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TravelApp.Domain.Entities.City", b =>
+                {
+                    b.HasOne("TravelApp.Domain.Entities.Country", null)
+                        .WithMany()
+                        .HasForeignKey("CountryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TravelApp.Domain.Entities.Destination", b =>
                 {
                     b.OwnsOne("TravelApp.Domain.ValueObjects.GeoLocation", "Location", b1 =>
@@ -683,6 +1026,450 @@ namespace TravelApp.Infrastructure.Migrations
                         });
 
                     b.Navigation("Location")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TravelApp.Domain.Entities.FlightBookingDetail", b =>
+                {
+                    b.HasOne("TravelApp.Domain.Entities.Booking", null)
+                        .WithOne("FlightDetail")
+                        .HasForeignKey("TravelApp.Domain.Entities.FlightBookingDetail", "BookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsOne("TravelApp.Domain.ValueObjects.Money", "BaseFare", b1 =>
+                        {
+                            b1.Property<Guid>("FlightBookingDetailId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("numeric(18,2)")
+                                .HasColumnName("BaseFareAmount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("BaseFareCurrency");
+
+                            b1.HasKey("FlightBookingDetailId");
+
+                            b1.ToTable("FlightBookingDetails");
+
+                            b1.WithOwner()
+                                .HasForeignKey("FlightBookingDetailId");
+                        });
+
+                    b.OwnsOne("TravelApp.Domain.ValueObjects.Money", "TaxesAndFees", b1 =>
+                        {
+                            b1.Property<Guid>("FlightBookingDetailId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("numeric(18,2)")
+                                .HasColumnName("TaxesAndFeesAmount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("TaxesAndFeesCurrency");
+
+                            b1.HasKey("FlightBookingDetailId");
+
+                            b1.ToTable("FlightBookingDetails");
+
+                            b1.WithOwner()
+                                .HasForeignKey("FlightBookingDetailId");
+                        });
+
+                    b.OwnsOne("TravelApp.Domain.ValueObjects.Money", "TotalPrice", b1 =>
+                        {
+                            b1.Property<Guid>("FlightBookingDetailId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("numeric(18,2)")
+                                .HasColumnName("TotalPriceAmount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("TotalPriceCurrency");
+
+                            b1.HasKey("FlightBookingDetailId");
+
+                            b1.ToTable("FlightBookingDetails");
+
+                            b1.WithOwner()
+                                .HasForeignKey("FlightBookingDetailId");
+                        });
+
+                    b.OwnsMany("TravelApp.Domain.ValueObjects.BookedBaggageAllowance", "BaggageAllowances", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("integer");
+
+                            NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b1.Property<int>("Id"));
+
+                            b1.Property<string>("Description")
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)");
+
+                            b1.Property<Guid>("FlightBookingDetailId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int?>("MaxWeightKg")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("Quantity")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("Type")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("FlightBookingDetailId", "Type")
+                                .IsUnique();
+
+                            b1.ToTable("BookedBaggageAllowances", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("FlightBookingDetailId");
+                        });
+
+                    b.OwnsOne("TravelApp.Domain.ValueObjects.BookedFareDetails", "FareDetails", b1 =>
+                        {
+                            b1.Property<Guid>("FlightBookingDetailId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("FareFamilyName")
+                                .IsRequired()
+                                .HasMaxLength(80)
+                                .HasColumnType("character varying(80)")
+                                .HasColumnName("FareFamilyName");
+
+                            b1.Property<int>("FareType")
+                                .HasColumnType("integer")
+                                .HasColumnName("FareType");
+
+                            b1.Property<int?>("FreeCancellationHoursBeforeDeparture")
+                                .HasColumnType("integer")
+                                .HasColumnName("FreeCancellationHoursBeforeDeparture");
+
+                            b1.Property<bool>("IsChangeable")
+                                .HasColumnType("boolean")
+                                .HasColumnName("FareIsChangeable");
+
+                            b1.Property<bool>("IsRefundable")
+                                .HasColumnType("boolean")
+                                .HasColumnName("FareIsRefundable");
+
+                            b1.Property<decimal>("RefundPenaltyPercentage")
+                                .HasPrecision(5, 2)
+                                .HasColumnType("numeric(5,2)")
+                                .HasColumnName("RefundPenaltyPercentage");
+
+                            b1.Property<bool>("SeatSelectionIncluded")
+                                .HasColumnType("boolean")
+                                .HasColumnName("SeatSelectionIncluded");
+
+                            b1.HasKey("FlightBookingDetailId");
+
+                            b1.ToTable("FlightBookingDetails");
+
+                            b1.WithOwner()
+                                .HasForeignKey("FlightBookingDetailId");
+                        });
+
+                    b.OwnsMany("TravelApp.Domain.ValueObjects.BookedItinerary", "Itineraries", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("integer");
+
+                            NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b1.Property<int>("Id"));
+
+                            b1.Property<int>("Direction")
+                                .HasColumnType("integer");
+
+                            b1.Property<Guid>("FlightBookingDetailId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("ItineraryOrder")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("StopsCount")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("TotalDurationMinutes")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("FlightBookingDetailId", "ItineraryOrder")
+                                .IsUnique();
+
+                            b1.ToTable("BookedItineraries", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("FlightBookingDetailId");
+
+                            b1.OwnsMany("TravelApp.Domain.ValueObjects.BookedSegment", "Segments", b2 =>
+                                {
+                                    b2.Property<int>("Id")
+                                        .ValueGeneratedOnAdd()
+                                        .HasColumnType("integer");
+
+                                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b2.Property<int>("Id"));
+
+                                    b2.Property<string>("AircraftType")
+                                        .HasMaxLength(60)
+                                        .HasColumnType("character varying(60)");
+
+                                    b2.Property<DateTime>("ArrivalAtUtc")
+                                        .HasColumnType("timestamp with time zone");
+
+                                    b2.Property<int>("BookedItineraryId")
+                                        .HasColumnType("integer");
+
+                                    b2.Property<int>("CabinClass")
+                                        .HasColumnType("integer");
+
+                                    b2.Property<DateTime>("DepartureAtUtc")
+                                        .HasColumnType("timestamp with time zone");
+
+                                    b2.Property<string>("DestinationAirportCode")
+                                        .IsRequired()
+                                        .HasMaxLength(3)
+                                        .HasColumnType("character varying(3)");
+
+                                    b2.Property<string>("DestinationAirportName")
+                                        .IsRequired()
+                                        .HasMaxLength(180)
+                                        .HasColumnType("character varying(180)");
+
+                                    b2.Property<string>("DestinationCityName")
+                                        .IsRequired()
+                                        .HasMaxLength(120)
+                                        .HasColumnType("character varying(120)");
+
+                                    b2.Property<int>("DurationMinutes")
+                                        .HasColumnType("integer");
+
+                                    b2.Property<string>("FlightNumber")
+                                        .IsRequired()
+                                        .HasMaxLength(20)
+                                        .HasColumnType("character varying(20)");
+
+                                    b2.Property<string>("MarketingAirlineCode")
+                                        .IsRequired()
+                                        .HasMaxLength(2)
+                                        .HasColumnType("character varying(2)");
+
+                                    b2.Property<string>("MarketingAirlineName")
+                                        .IsRequired()
+                                        .HasMaxLength(150)
+                                        .HasColumnType("character varying(150)");
+
+                                    b2.Property<string>("OperatingAirlineCode")
+                                        .HasMaxLength(2)
+                                        .HasColumnType("character varying(2)");
+
+                                    b2.Property<string>("OperatingAirlineName")
+                                        .HasMaxLength(150)
+                                        .HasColumnType("character varying(150)");
+
+                                    b2.Property<string>("OriginAirportCode")
+                                        .IsRequired()
+                                        .HasMaxLength(3)
+                                        .HasColumnType("character varying(3)");
+
+                                    b2.Property<string>("OriginAirportName")
+                                        .IsRequired()
+                                        .HasMaxLength(180)
+                                        .HasColumnType("character varying(180)");
+
+                                    b2.Property<string>("OriginCityName")
+                                        .IsRequired()
+                                        .HasMaxLength(120)
+                                        .HasColumnType("character varying(120)");
+
+                                    b2.Property<int>("SegmentOrder")
+                                        .HasColumnType("integer");
+
+                                    b2.HasKey("Id");
+
+                                    b2.HasIndex("BookedItineraryId", "SegmentOrder")
+                                        .IsUnique();
+
+                                    b2.ToTable("BookedSegments", (string)null);
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("BookedItineraryId");
+                                });
+
+                            b1.Navigation("Segments");
+                        });
+
+                    b.OwnsMany("TravelApp.Domain.ValueObjects.BookedPassengerFare", "PassengerFares", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("integer");
+
+                            NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b1.Property<int>("Id"));
+
+                            b1.Property<int>("Count")
+                                .HasColumnType("integer");
+
+                            b1.Property<Guid>("FlightBookingDetailId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("PassengerType")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("FlightBookingDetailId", "PassengerType")
+                                .IsUnique();
+
+                            b1.ToTable("BookedPassengerFares", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("FlightBookingDetailId");
+
+                            b1.OwnsOne("TravelApp.Domain.ValueObjects.Money", "LineTotal", b2 =>
+                                {
+                                    b2.Property<int>("BookedPassengerFareId")
+                                        .HasColumnType("integer");
+
+                                    b2.Property<decimal>("Amount")
+                                        .HasPrecision(18, 2)
+                                        .HasColumnType("numeric(18,2)")
+                                        .HasColumnName("LineTotalAmount");
+
+                                    b2.Property<string>("Currency")
+                                        .IsRequired()
+                                        .HasMaxLength(3)
+                                        .HasColumnType("character varying(3)")
+                                        .HasColumnName("LineTotalCurrency");
+
+                                    b2.HasKey("BookedPassengerFareId");
+
+                                    b2.ToTable("BookedPassengerFares");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("BookedPassengerFareId");
+                                });
+
+                            b1.OwnsOne("TravelApp.Domain.ValueObjects.Money", "UnitBaseFare", b2 =>
+                                {
+                                    b2.Property<int>("BookedPassengerFareId")
+                                        .HasColumnType("integer");
+
+                                    b2.Property<decimal>("Amount")
+                                        .HasPrecision(18, 2)
+                                        .HasColumnType("numeric(18,2)")
+                                        .HasColumnName("UnitBaseFareAmount");
+
+                                    b2.Property<string>("Currency")
+                                        .IsRequired()
+                                        .HasMaxLength(3)
+                                        .HasColumnType("character varying(3)")
+                                        .HasColumnName("UnitBaseFareCurrency");
+
+                                    b2.HasKey("BookedPassengerFareId");
+
+                                    b2.ToTable("BookedPassengerFares");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("BookedPassengerFareId");
+                                });
+
+                            b1.OwnsOne("TravelApp.Domain.ValueObjects.Money", "UnitTaxesAndFees", b2 =>
+                                {
+                                    b2.Property<int>("BookedPassengerFareId")
+                                        .HasColumnType("integer");
+
+                                    b2.Property<decimal>("Amount")
+                                        .HasPrecision(18, 2)
+                                        .HasColumnType("numeric(18,2)")
+                                        .HasColumnName("UnitTaxesAndFeesAmount");
+
+                                    b2.Property<string>("Currency")
+                                        .IsRequired()
+                                        .HasMaxLength(3)
+                                        .HasColumnType("character varying(3)")
+                                        .HasColumnName("UnitTaxesAndFeesCurrency");
+
+                                    b2.HasKey("BookedPassengerFareId");
+
+                                    b2.ToTable("BookedPassengerFares");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("BookedPassengerFareId");
+                                });
+
+                            b1.OwnsOne("TravelApp.Domain.ValueObjects.Money", "UnitTotal", b2 =>
+                                {
+                                    b2.Property<int>("BookedPassengerFareId")
+                                        .HasColumnType("integer");
+
+                                    b2.Property<decimal>("Amount")
+                                        .HasPrecision(18, 2)
+                                        .HasColumnType("numeric(18,2)")
+                                        .HasColumnName("UnitTotalAmount");
+
+                                    b2.Property<string>("Currency")
+                                        .IsRequired()
+                                        .HasMaxLength(3)
+                                        .HasColumnType("character varying(3)")
+                                        .HasColumnName("UnitTotalCurrency");
+
+                                    b2.HasKey("BookedPassengerFareId");
+
+                                    b2.ToTable("BookedPassengerFares");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("BookedPassengerFareId");
+                                });
+
+                            b1.Navigation("LineTotal")
+                                .IsRequired();
+
+                            b1.Navigation("UnitBaseFare")
+                                .IsRequired();
+
+                            b1.Navigation("UnitTaxesAndFees")
+                                .IsRequired();
+
+                            b1.Navigation("UnitTotal")
+                                .IsRequired();
+                        });
+
+                    b.Navigation("BaggageAllowances");
+
+                    b.Navigation("BaseFare")
+                        .IsRequired();
+
+                    b.Navigation("FareDetails")
+                        .IsRequired();
+
+                    b.Navigation("Itineraries");
+
+                    b.Navigation("PassengerFares");
+
+                    b.Navigation("TaxesAndFees")
+                        .IsRequired();
+
+                    b.Navigation("TotalPrice")
                         .IsRequired();
                 });
 
@@ -1110,9 +1897,16 @@ namespace TravelApp.Infrastructure.Migrations
 
             modelBuilder.Entity("TravelApp.Domain.Entities.Booking", b =>
                 {
+                    b.Navigation("FlightDetail");
+
                     b.Navigation("Guests");
 
                     b.Navigation("HotelDetail");
+                });
+
+            modelBuilder.Entity("TravelApp.Domain.Entities.FlightBookingDetail", b =>
+                {
+                    b.Navigation("Passengers");
                 });
 
             modelBuilder.Entity("TravelApp.Domain.Entities.Hotel", b =>

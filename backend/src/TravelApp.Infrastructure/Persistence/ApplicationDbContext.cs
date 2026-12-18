@@ -32,6 +32,12 @@ namespace TravelApp.Infrastructure.Persistence
         public DbSet<Booking> Bookings => Set<Booking>();
         public DbSet<HotelBookingDetail> HotelBookings => Set<HotelBookingDetail>();
         public DbSet<BookingGuest> BookingGuests => Set<BookingGuest>();
+        public DbSet<Country> Countries => Set<Country>();
+        public DbSet<City> Cities => Set<City>();
+        public DbSet<Airport> Airports => Set<Airport>();
+        public DbSet<Airline> Airlines => Set<Airline>();
+        public DbSet<FlightBookingDetail> FlightBookingDetails => Set<FlightBookingDetail>();
+        public DbSet<BookingPassenger> BookingPassengers => Set<BookingPassenger>();
         public DbSet<Payment> Payments => Set<Payment>();
         public DbSet<Refund> Refunds => Set<Refund>();
 
