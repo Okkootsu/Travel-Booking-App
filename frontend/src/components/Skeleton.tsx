@@ -378,3 +378,69 @@ export function AuthFormSkeleton({ fields = 2 }: { fields?: number }) {
     </div>
   );
 }
+
+export function FlightSearchBarSkeleton({ className = "" }: SkeletonProps) {
+  return (
+    <div
+      role="status"
+      aria-label="Loading flight search"
+      className={`w-full max-w-5xl rounded-2xl border border-[#E4E8EE] bg-white p-3 shadow-sm ${className}`}
+    >
+      <span className="sr-only">Loading flight search...</span>
+      <div className="mb-2.5 flex items-center justify-between border-b border-[#E4E8EE] pb-2.5">
+        <Skeleton className="h-7 w-40 rounded-xl" />
+        <Skeleton className="h-7 w-28 rounded-lg" />
+      </div>
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-[1.2fr_1.2fr_1fr_1fr_1.2fr_auto]">
+        {[0, 1, 2, 3, 4].map((slot) => (
+          <div key={slot} className="space-y-1.5 px-3 py-2">
+            <Skeleton className="h-2.5 w-14" />
+            <Skeleton className="h-4 w-28" />
+          </div>
+        ))}
+        <Skeleton className="h-11 w-full rounded-xl lg:w-28" />
+      </div>
+    </div>
+  );
+}
+
+export function FlightsPageSkeleton() {
+  return (
+    <div role="status" aria-label="Loading flights" className="flex flex-col pb-16">
+      <span className="sr-only">Loading flights...</span>
+      <div className="border-b border-[#E4E8EE] bg-[#F7F8FA] py-6">
+        <div className="mx-auto flex max-w-7xl justify-center px-4 sm:px-6 lg:px-8">
+          <FlightSearchBarSkeleton />
+        </div>
+      </div>
+
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6 lg:flex-row lg:px-8">
+        <div className="w-full shrink-0 lg:w-72">
+          <HotelFiltersSkeleton />
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          <Skeleton className="h-6 w-56" />
+          {[0, 1, 2, 3].map((card) => (
+            <div
+              key={card}
+              className="flex flex-col gap-4 rounded-2xl border border-[#E4E8EE] bg-white p-5 lg:flex-row lg:items-center lg:justify-between"
+            >
+              <div className="flex-1 space-y-3">
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-4 w-64" />
+              </div>
+              <div className="flex items-center gap-4 lg:w-48 lg:flex-col lg:items-end">
+                <Skeleton className="h-6 w-24" />
+                <Skeleton className="h-9 w-28 rounded-xl" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function CheckoutFlightSkeleton() {
+  return <CheckoutHotelSkeleton />;
+}

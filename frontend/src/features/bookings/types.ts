@@ -1,3 +1,14 @@
+import {
+  BaggageAllowance,
+  CabinClass,
+  FareDetails,
+  FlightFareType,
+  FlightItinerary,
+  FlightLocationType,
+  PassengerPriceBreakdown,
+  PassengerType,
+  TripType,
+} from "@/features/flights/types";
 import { CancellationPolicy, MealPlan } from "@/features/hotels/types";
 import { Money } from "@/types";
 
@@ -39,6 +50,86 @@ export interface BookingGuestInput {
   lastName: string;
   email: string | null;
   isPrimary: boolean;
+}
+
+export interface BookingPassengerInput {
+  passengerType: PassengerType;
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  email: string | null;
+  isPrimary: boolean;
+}
+
+export interface CreateFlightBookingPayload {
+  offerId: string;
+  tripType: TripType;
+  originType: FlightLocationType;
+  originCode: string;
+  destinationType: FlightLocationType;
+  destinationCode: string;
+  departureDate: string;
+  returnDate: string | null;
+  cabinClass: CabinClass;
+  expectedTotalAmount: number | null;
+  expectedCurrency: string | null;
+  contactEmail: string;
+  contactPhone: string;
+  specialRequests: string | null;
+  passengers: BookingPassengerInput[];
+}
+
+export interface BookingPassenger {
+  id: string;
+  passengerType: PassengerType;
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  email: string | null;
+  isPrimaryPassenger: boolean;
+}
+
+export interface FlightBookingListSummary {
+  tripType: TripType;
+  cabinClass: CabinClass;
+  originAirportCode: string;
+  originCityName: string;
+  destinationAirportCode: string;
+  destinationCityName: string;
+  departureAtUtc: string;
+  returnDepartureAtUtc: string | null;
+  primaryAirlineCode: string;
+  primaryAirlineName: string;
+  passengerCount: number;
+  outboundStops: number;
+  fareType: FlightFareType;
+  demoTicketReference: string | null;
+}
+
+export interface FlightBookingSnapshot {
+  tripType: TripType;
+  cabinClass: CabinClass;
+  providerCode: string;
+  offerId: string;
+  demoTicketReference: string | null;
+  originAirportCode: string;
+  originCityName: string;
+  destinationAirportCode: string;
+  destinationCityName: string;
+  departureAtUtc: string;
+  returnDepartureAtUtc: string | null;
+  primaryAirlineCode: string;
+  primaryAirlineName: string;
+  passengerCount: number;
+  outboundStops: number;
+  fareDetails: FareDetails;
+  baseFare: Money;
+  taxesAndFees: Money;
+  totalPrice: Money;
+  passengerFares: PassengerPriceBreakdown[];
+  baggageAllowances: BaggageAllowance[];
+  itineraries: FlightItinerary[];
+  passengers: BookingPassenger[];
 }
 
 export interface CreateHotelBookingPayload {
@@ -123,6 +214,7 @@ export interface BookingListItem {
   checkOut: string | null;
   rooms: number | null;
   createdAtUtc: string;
+  flightSummary?: FlightBookingListSummary | null;
 }
 
 export interface BookingDetails {
@@ -141,6 +233,7 @@ export interface BookingDetails {
   hotelDetail: HotelBookingSnapshot | null;
   guests: BookingGuest[];
   latestPayment: Payment | null;
+  flightDetail?: FlightBookingSnapshot | null;
 }
 
 export interface CancelBookingResponse {
