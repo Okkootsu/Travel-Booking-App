@@ -33,6 +33,22 @@ namespace TravelApp.Infrastructure.Persistence.Configurations
                 .HasMaxLength(256);
             
             builder.Property(u => u.RefreshTokenExpiryTimeUtc);
+
+            builder.Property(u => u.FirstName)
+                .HasMaxLength(100);
+
+            builder.Property(u => u.LastName)
+                .HasMaxLength(100);
+
+            builder.Property(u => u.PhoneNumber)
+                .HasMaxLength(40);
+
+            builder.Property(u => u.DateOfBirth);
+
+            builder.Property(u => u.PreferredCurrency)
+                .IsRequired()
+                .HasMaxLength(3)
+                .HasDefaultValue("USD");
         }
     }
 }

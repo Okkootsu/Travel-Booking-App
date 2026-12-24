@@ -1,6 +1,8 @@
 "use client";
 
 import { CheckoutFlightSkeleton } from "@/components/Skeleton";
+import { savedPassengersApi } from "@/features/account/api";
+import { SavedPassenger } from "@/features/account/types";
 import { useAuth } from "@/features/auth/AuthContext";
 import { bookingsApi } from "@/features/bookings/api";
 import { BookingPassengerInput } from "@/features/bookings/types";
@@ -162,8 +164,25 @@ function CheckoutFlightContent() {
   const [passengers, setPassengers] = useState<BookingPassengerInput[]>(() =>
     buildInitialPassengers(adults, children, infants),
   );
+  const [savedTravelers, setSavedTravelers] = useState<SavedPassenger[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    savedPassengersApi
+      .getMine()
+      .then((list) => {
+        if (!cancelled) setSavedTravelers(list);
+      })
+      .catch(() => {
+        // Ignore silent preload failure
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   useEffect(() => {
     if (!hasRequiredParams) return;
@@ -382,9 +401,38 @@ function CheckoutFlightContent() {
                       ? `Primary passenger — ${getPassengerTypeLabel(passenger.passengerType)}`
                       : `Passenger ${index + 1} — ${getPassengerTypeLabel(passenger.passengerType)}`}
                   </span>
-                  <span className="text-[11px] font-medium text-[#526074]">
-                    {getAgeHint(passenger.passengerType)}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {savedTravelers.length > 0 && (
+                      <select
+                        aria-label={`Fill passenger ${index + 1} from saved travelers`}
+                        defaultValue=""
+                        onChange={(e) => {
+                          const picked = savedTravelers.find(
+                            (st) => st.id === e.target.value,
+                          );
+                          if (!picked) return;
+                          updatePassenger(index, {
+                            firstName: picked.firstName,
+                            lastName: picked.lastName,
+                            dateOfBirth: picked.dateOfBirth,
+                            email: picked.email ?? passenger.email,
+                          });
+                        }}
+                        className="rounded-lg border border-[#E4E8EE] bg-white px-2 py-1 text-[11px] font-medium text-[#0B3B59] focus:border-[#0B3B59] focus:outline-none"
+                      >
+                        <option value="">Fill from saved...</option>
+                        {savedTravelers.map((st) => (
+                          <option key={st.id} value={st.id}>
+                            {st.firstName} {st.lastName} (
+                            {getPassengerTypeLabel(st.passengerType)})
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <span className="text-[11px] font-medium text-[#526074]">
+                      {getAgeHint(passenger.passengerType)}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

@@ -29,6 +29,9 @@ namespace TravelApp.Infrastructure
             services.AddScoped<IFlightCatalogReadRepository, FlightCatalogReadRepository>();
             services.AddScoped<IBookingRepository, BookingRepository>();
             services.AddScoped<IPaymentRepository, PaymentRepository>();
+            services.AddScoped<ISavedPassengerRepository, SavedPassengerRepository>();
+            services.AddScoped<IWishlistRepository, WishlistRepository>();
+            services.AddScoped<IReviewRepository, ReviewRepository>();
             services.AddScoped<AccommodationDataSeeder>();
             services.AddScoped<FlightCatalogDataSeeder>();
 

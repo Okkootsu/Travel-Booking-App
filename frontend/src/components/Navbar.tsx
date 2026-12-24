@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@/features/auth/AuthContext";
-import { Building2, Plane, User as UserIcon } from "lucide-react";
+import { Building2, Heart, Plane, User as UserIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -70,7 +70,14 @@ export function Navbar() {
           </Link>
 
           {isAuthenticated && user ? (
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
+              <Link
+                href="/dashboard?tab=wishlist"
+                aria-label="Wishlist"
+                className="hidden sm:inline-flex items-center justify-center rounded-lg border border-[#E4E8EE] bg-white p-2 text-[#526074] transition-colors hover:bg-[#F7F8FA] hover:text-rose-500"
+              >
+                <Heart className="h-4 w-4" />
+              </Link>
               <Link
                 href="/dashboard"
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${isTripsActive
@@ -81,7 +88,7 @@ export function Navbar() {
                 My trips
               </Link>
               <Link
-                href="/dashboard"
+                href="/dashboard?tab=profile"
                 className="hidden md:flex items-center gap-2 rounded-full border border-[#E4E8EE] bg-[#F7F8FA] px-3 py-1.5 text-xs font-medium text-[#526074] hover:text-[#0F172A]"
               >
                 <UserIcon className="h-3.5 w-3.5 text-[#0B3B59]" />

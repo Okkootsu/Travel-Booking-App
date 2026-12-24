@@ -1,6 +1,10 @@
 "use client";
 
 import { DashboardTripsSkeleton } from "@/components/Skeleton";
+import MyReviewsTab from "@/features/account/components/MyReviewsTab";
+import ProfileTab from "@/features/account/components/ProfileTab";
+import SavedPassengersTab from "@/features/account/components/SavedPassengersTab";
+import WishlistTab from "@/features/account/components/WishlistTab";
 import { useAuth } from "@/features/auth/AuthContext";
 import { bookingsApi } from "@/features/bookings/api";
 import {
@@ -16,11 +20,34 @@ import {
   getFareLabel,
 } from "@/features/flights/types";
 import { ApiError } from "@/lib/api-client";
-import { Building2, Calendar, LogOut, Plane } from "lucide-react";
+import {
+  Building2,
+  Calendar,
+  Heart,
+  LogOut,
+  MessageSquare,
+  Plane,
+  User as UserIcon,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import toast from "react-hot-toast";
+
+type DashboardTab = "trips" | "wishlist" | "passengers" | "reviews" | "profile";
+
+const ACCOUNT_TABS: {
+  key: DashboardTab;
+  label: string;
+  Icon: typeof Calendar;
+}[] = [
+  { key: "trips", label: "My trips", Icon: Calendar },
+  { key: "wishlist", label: "Wishlist", Icon: Heart },
+  { key: "passengers", label: "Saved travelers", Icon: Users },
+  { key: "reviews", label: "Reviews", Icon: MessageSquare },
+  { key: "profile", label: "Profile", Icon: UserIcon },
+];
 
 const STATUS_TABS: { label: string; value: BookingStatus | null }[] = [
   { label: "All", value: null },
@@ -31,9 +58,19 @@ const STATUS_TABS: { label: string; value: BookingStatus | null }[] = [
   { label: "Failed", value: BookingStatus.Failed },
 ];
 
-export default function Dashboard() {
+function DashboardContent() {
   const { user, logout } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const rawTab = searchParams.get("tab");
+  const activeTab: DashboardTab =
+    rawTab === "wishlist" ||
+    rawTab === "passengers" ||
+    rawTab === "reviews" ||
+    rawTab === "profile"
+      ? rawTab
+      : "trips";
 
   const [statusFilter, setStatusFilter] = useState<BookingStatus | null>(null);
   const [bookings, setBookings] = useState<BookingListItem[]>([]);
@@ -42,6 +79,7 @@ export default function Dashboard() {
   const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
+    if (activeTab !== "trips") return;
     let cancelled = false;
 
     (async () => {
@@ -64,7 +102,7 @@ export default function Dashboard() {
     return () => {
       cancelled = true;
     };
-  }, [statusFilter, reloadTick]);
+  }, [activeTab, statusFilter, reloadTick]);
 
   const handleLogout = () => {
     logout();
@@ -101,7 +139,7 @@ export default function Dashboard() {
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E4E8EE] bg-white p-5">
         <div>
           <h1 className="font-display text-2xl font-bold text-[#0F172A]">
-            My trips
+            {ACCOUNT_TABS.find((t) => t.key === activeTab)?.label ?? "My trips"}
           </h1>
           <p className="mt-0.5 text-sm text-[#526074]">
             Signed in as{" "}
@@ -118,7 +156,43 @@ export default function Dashboard() {
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <nav
+        aria-label="Account sections"
+        className="flex flex-wrap gap-2 border-b border-[#E4E8EE] pb-3"
+      >
+        {ACCOUNT_TABS.map(({ key, label, Icon }) => {
+          const isActive = activeTab === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() =>
+                router.push(key === "trips" ? "/dashboard" : `/dashboard?tab=${key}`)
+              }
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                isActive
+                  ? "bg-[#0B3B59] text-white"
+                  : "border border-[#E4E8EE] bg-white text-[#526074] hover:bg-[#F7F8FA] hover:text-[#0F172A]"
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              <span>{label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {activeTab === "wishlist" ? (
+        <WishlistTab />
+      ) : activeTab === "passengers" ? (
+        <SavedPassengersTab />
+      ) : activeTab === "reviews" ? (
+        <MyReviewsTab />
+      ) : activeTab === "profile" ? (
+        <ProfileTab />
+      ) : (
+        <>
+          <div className="flex flex-wrap gap-2">
         {STATUS_TABS.map((tab) => (
           <button
             key={tab.label}
@@ -276,6 +350,22 @@ export default function Dashboard() {
           })}
         </div>
       )}
+        </>
+      )}
     </div>
+  );
+}
+
+export default function Dashboard() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+          <DashboardTripsSkeleton />
+        </div>
+      }
+    >
+      <DashboardContent />
+    </Suspense>
   );
 }
