@@ -4,6 +4,7 @@ import {
   BookingListItem,
   BookingStatus,
   CancelBookingResponse,
+  CreateFlightBookingPayload,
   CreateHotelBookingPayload,
   Payment,
   ProcessDemoPaymentPayload,
@@ -14,6 +15,15 @@ export const bookingsApi = {
     payload: CreateHotelBookingPayload,
   ): Promise<BookingDetails> => {
     return apiClient<BookingDetails>("/bookings/hotel", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  createFlightBooking: (
+    payload: CreateFlightBookingPayload,
+  ): Promise<BookingDetails> => {
+    return apiClient<BookingDetails>("/bookings/flight", {
       method: "POST",
       body: JSON.stringify(payload),
     });

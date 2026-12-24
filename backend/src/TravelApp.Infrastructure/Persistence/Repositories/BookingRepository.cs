@@ -27,6 +27,8 @@ public class BookingRepository : IBookingRepository
         _dbContext.Bookings
             .Include(b => b.HotelDetail)
             .Include(b => b.Guests)
+            .Include(b => b.FlightDetail!)
+                .ThenInclude(f => f.Passengers)
             .FirstOrDefaultAsync(b => b.Id == bookingId, cancellationToken);
 
     public Task<Booking?> GetByReferenceWithDetailsAsync(
@@ -37,6 +39,8 @@ public class BookingRepository : IBookingRepository
         return _dbContext.Bookings
             .Include(b => b.HotelDetail)
             .Include(b => b.Guests)
+            .Include(b => b.FlightDetail!)
+                .ThenInclude(f => f.Passengers)
             .FirstOrDefaultAsync(b => b.BookingReference == normalized, cancellationToken);
     }
 
@@ -65,7 +69,24 @@ public class BookingRepository : IBookingRepository
                 b.HotelDetail != null ? b.HotelDetail.StayDates.CheckIn : null,
                 b.HotelDetail != null ? b.HotelDetail.StayDates.CheckOut : null,
                 b.HotelDetail != null ? b.HotelDetail.Rooms : null,
-                b.CreatedAtUtc))
+                b.CreatedAtUtc,
+                b.FlightDetail != null
+                    ? new FlightBookingListSummaryDto(
+                        b.FlightDetail.TripType,
+                        b.FlightDetail.CabinClass,
+                        b.FlightDetail.OriginAirportCode,
+                        b.FlightDetail.OriginCityName,
+                        b.FlightDetail.DestinationAirportCode,
+                        b.FlightDetail.DestinationCityName,
+                        b.FlightDetail.DepartureAtUtc,
+                        b.FlightDetail.ReturnDepartureAtUtc,
+                        b.FlightDetail.PrimaryAirlineCode,
+                        b.FlightDetail.PrimaryAirlineName,
+                        b.FlightDetail.PassengerCount,
+                        b.FlightDetail.OutboundStops,
+                        b.FlightDetail.FareDetails.FareType,
+                        b.FlightDetail.DemoTicketReference)
+                    : null))
             .ToListAsync(cancellationToken);
     }
 

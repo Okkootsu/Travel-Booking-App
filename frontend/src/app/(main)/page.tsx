@@ -1,4 +1,4 @@
-import { SearchBar } from "@/components/SearchBar";
+import { HeroSearchTabs } from "@/components/HeroSearchTabs";
 import { SearchBarSkeleton } from "@/components/Skeleton";
 import { CalendarCheck2, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
@@ -81,18 +81,18 @@ export default function Home() {
         <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl space-y-3 text-left">
             <h1 className="font-display text-4xl font-bold tracking-tight text-white sm:text-5xl">
-              Stays worth traveling for
+              Stays and flights worth booking
             </h1>
             <p className="text-base text-white/90 sm:text-lg">
-              Compare curated hotels, transparent nightly totals, and flexible
-              cancellation policies across 16 global destinations.
+              Compare curated hotels, global flight routes, transparent totals,
+              and flexible cancellation rules in one place.
             </p>
           </div>
 
           <Suspense
             fallback={<SearchBarSkeleton className="w-full max-w-5xl" />}
           >
-            <SearchBar />
+            <HeroSearchTabs />
           </Suspense>
         </div>
       </section>

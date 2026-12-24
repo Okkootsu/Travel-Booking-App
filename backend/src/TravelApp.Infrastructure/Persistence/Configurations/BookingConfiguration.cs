@@ -66,6 +66,11 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
             .HasForeignKey<HotelBookingDetail>(d => d.BookingId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        builder.HasOne(b => b.FlightDetail)
+            .WithOne()
+            .HasForeignKey<FlightBookingDetail>(d => d.BookingId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         builder.HasMany(b => b.Guests)
             .WithOne()
             .HasForeignKey(g => g.BookingId)

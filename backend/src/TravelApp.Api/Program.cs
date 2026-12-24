@@ -99,6 +99,7 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 if (app.Environment.IsDevelopment())
 {
     await app.Services.SeedAccommodationDataAsync();
+    await app.Services.SeedFlightCatalogDataAsync();
     app.UseSwagger();
     app.UseSwaggerUI();
 }

@@ -6,11 +6,17 @@ import { bookingsApi } from "@/features/bookings/api";
 import {
   BookingListItem,
   BookingStatus,
+  BookingType,
   getBookingStatusBadgeClass,
   getBookingStatusLabel,
 } from "@/features/bookings/types";
+import {
+  formatUtcDateShort,
+  getCabinLabel,
+  getFareLabel,
+} from "@/features/flights/types";
 import { ApiError } from "@/lib/api-client";
-import { Calendar, LogOut } from "lucide-react";
+import { Building2, Calendar, LogOut, Plane } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -158,6 +164,19 @@ export default function Dashboard() {
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#F7F8FA] border border-[#E4E8EE] px-2 py-0.5 text-[11px] font-semibold text-[#0B3B59]">
+                      {booking.bookingType === BookingType.Flight ? (
+                        <>
+                          <Plane className="h-3 w-3" />
+                          <span>Flight</span>
+                        </>
+                      ) : (
+                        <>
+                          <Building2 className="h-3 w-3" />
+                          <span>Stay</span>
+                        </>
+                      )}
+                    </span>
                     <span className="text-xs font-bold text-[#0F172A] tabular-nums">
                       {booking.bookingReference}
                     </span>
@@ -169,19 +188,55 @@ export default function Dashboard() {
                       {getBookingStatusLabel(booking.status)}
                     </span>
                   </div>
-                  <p className="font-display text-base font-bold text-[#0F172A]">
-                    {booking.hotelName ?? "Stay reservation"}
-                    {booking.roomTypeName ? ` — ${booking.roomTypeName}` : ""}
-                  </p>
-                  {booking.checkIn && booking.checkOut && (
-                    <p className="flex items-center gap-1.5 text-xs text-[#526074] tabular-nums">
-                      <Calendar className="h-3.5 w-3.5" />
-                      <span>
-                        {booking.checkIn} to {booking.checkOut} •{" "}
-                        {booking.rooms ?? 1}{" "}
-                        {(booking.rooms ?? 1) === 1 ? "room" : "rooms"}
-                      </span>
-                    </p>
+                  {booking.bookingType === BookingType.Flight &&
+                  booking.flightSummary ? (
+                    <>
+                      <p className="font-display text-base font-bold text-[#0F172A] tabular-nums">
+                        {booking.flightSummary.originCityName} (
+                        {booking.flightSummary.originAirportCode}) to{" "}
+                        {booking.flightSummary.destinationCityName} (
+                        {booking.flightSummary.destinationAirportCode})
+                      </p>
+                      <p className="flex flex-wrap items-center gap-1.5 text-xs text-[#526074] tabular-nums">
+                        <Calendar className="h-3.5 w-3.5" />
+                        <span>
+                          {formatUtcDateShort(
+                            booking.flightSummary.departureAtUtc,
+                          )}
+                          {booking.flightSummary.returnDepartureAtUtc
+                            ? ` – ${formatUtcDateShort(booking.flightSummary.returnDepartureAtUtc)}`
+                            : ""}
+                          {" • "}
+                          {booking.flightSummary.primaryAirlineName} •{" "}
+                          {getFareLabel(booking.flightSummary.fareType)} •{" "}
+                          {getCabinLabel(booking.flightSummary.cabinClass)} •{" "}
+                          {booking.flightSummary.passengerCount}{" "}
+                          {booking.flightSummary.passengerCount === 1
+                            ? "traveler"
+                            : "travelers"}
+                          {booking.flightSummary.demoTicketReference
+                            ? ` • ${booking.flightSummary.demoTicketReference}`
+                            : ""}
+                        </span>
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="font-display text-base font-bold text-[#0F172A]">
+                        {booking.hotelName ?? "Stay reservation"}
+                        {booking.roomTypeName ? ` — ${booking.roomTypeName}` : ""}
+                      </p>
+                      {booking.checkIn && booking.checkOut && (
+                        <p className="flex items-center gap-1.5 text-xs text-[#526074] tabular-nums">
+                          <Calendar className="h-3.5 w-3.5" />
+                          <span>
+                            {booking.checkIn} to {booking.checkOut} •{" "}
+                            {booking.rooms ?? 1}{" "}
+                            {(booking.rooms ?? 1) === 1 ? "room" : "rooms"}
+                          </span>
+                        </p>
+                      )}
+                    </>
                   )}
                 </div>
 

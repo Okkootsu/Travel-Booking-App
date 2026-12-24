@@ -1,3 +1,4 @@
+using TravelApp.Application.Features.Flights.Models;
 using TravelApp.Application.Features.Hotels.Models;
 using TravelApp.Application.Features.Payments.Models;
 using TravelApp.Domain.Enums;
@@ -50,7 +51,8 @@ public sealed record BookingListItemDto(
     DateOnly? CheckIn,
     DateOnly? CheckOut,
     int? Rooms,
-    DateTime CreatedAtUtc);
+    DateTime CreatedAtUtc,
+    FlightBookingListSummaryDto? FlightSummary = null);
 
 public sealed record BookingDetailsDto(
     Guid Id,
@@ -67,7 +69,66 @@ public sealed record BookingDetailsDto(
     string? CancellationReason,
     HotelBookingSnapshotDto? HotelDetail,
     IReadOnlyList<BookingGuestDto> Guests,
-    PaymentDto? LatestPayment);
+    PaymentDto? LatestPayment,
+    FlightBookingSnapshotDto? FlightDetail = null);
+
+public sealed record BookingPassengerInputDto(
+    PassengerType PassengerType,
+    string FirstName,
+    string LastName,
+    DateOnly DateOfBirth,
+    string? Email,
+    bool IsPrimary);
+
+public sealed record BookingPassengerDto(
+    Guid Id,
+    PassengerType PassengerType,
+    string FirstName,
+    string LastName,
+    DateOnly DateOfBirth,
+    string? Email,
+    bool IsPrimaryPassenger);
+
+public sealed record FlightBookingListSummaryDto(
+    TripType TripType,
+    CabinClass CabinClass,
+    string OriginAirportCode,
+    string OriginCityName,
+    string DestinationAirportCode,
+    string DestinationCityName,
+    DateTime DepartureAtUtc,
+    DateTime? ReturnDepartureAtUtc,
+    string PrimaryAirlineCode,
+    string PrimaryAirlineName,
+    int PassengerCount,
+    int OutboundStops,
+    FlightFareType FareType,
+    string? DemoTicketReference);
+
+public sealed record FlightBookingSnapshotDto(
+    TripType TripType,
+    CabinClass CabinClass,
+    string ProviderCode,
+    string OfferId,
+    string? DemoTicketReference,
+    string OriginAirportCode,
+    string OriginCityName,
+    string DestinationAirportCode,
+    string DestinationCityName,
+    DateTime DepartureAtUtc,
+    DateTime? ReturnDepartureAtUtc,
+    string PrimaryAirlineCode,
+    string PrimaryAirlineName,
+    int PassengerCount,
+    int OutboundStops,
+    FareDetailsDto FareDetails,
+    MoneyDto BaseFare,
+    MoneyDto TaxesAndFees,
+    MoneyDto TotalPrice,
+    IReadOnlyList<PassengerPriceBreakdownDto> PassengerFares,
+    IReadOnlyList<BaggageAllowanceDto> BaggageAllowances,
+    IReadOnlyList<FlightItineraryDto> Itineraries,
+    IReadOnlyList<BookingPassengerDto> Passengers);
 
 public sealed record CancelBookingResponseDto(
     Guid BookingId,

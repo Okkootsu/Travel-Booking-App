@@ -22,6 +22,7 @@ public class Booking : AggregateRoot
     public string? CancellationReason { get; private set; }
 
     public HotelBookingDetail? HotelDetail { get; private set; }
+    public FlightBookingDetail? FlightDetail { get; private set; }
     public IReadOnlyCollection<BookingGuest> Guests => _guests.AsReadOnly();
 
     private Booking() { }
@@ -120,10 +121,78 @@ public class Booking : AggregateRoot
         return booking;
     }
 
+    public static Booking CreateFlightBooking(
+        Guid userId,
+        string contactEmail,
+        string contactPhone,
+        string? specialRequests,
+        TripType tripType,
+        CabinClass cabinClass,
+        string providerCode,
+        string offerId,
+        BookedFareDetails fareDetails,
+        Money baseFare,
+        Money taxesAndFees,
+        Money totalPrice,
+        IEnumerable<BookedItinerary> itineraries,
+        IEnumerable<BookedBaggageAllowance> baggageAllowances,
+        IEnumerable<BookedPassengerFare> passengerFares,
+        IEnumerable<(PassengerType PassengerType, string FirstName, string LastName, DateOnly DateOfBirth, string? Email, bool IsPrimary)> passengers)
+    {
+        if (userId == Guid.Empty)
+            throw new DomainException("UserId is required.");
+
+        if (string.IsNullOrWhiteSpace(contactEmail))
+            throw new DomainException("Contact email is required.");
+
+        if (string.IsNullOrWhiteSpace(contactPhone))
+            throw new DomainException("Contact phone is required.");
+
+        var booking = new Booking
+        {
+            BookingReference = $"VYG-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}",
+            UserId = userId,
+            BookingType = BookingType.Flight,
+            Status = BookingStatus.Pending,
+            TotalAmount = totalPrice?.Copy() ?? throw new DomainException("TotalPrice is required."),
+            ContactEmail = contactEmail.Trim(),
+            ContactPhone = contactPhone.Trim(),
+            SpecialRequests = string.IsNullOrWhiteSpace(specialRequests) ? null : specialRequests.Trim()
+        };
+
+        booking.FlightDetail = new FlightBookingDetail(
+            booking.Id,
+            tripType,
+            cabinClass,
+            providerCode,
+            offerId,
+            fareDetails,
+            baseFare,
+            taxesAndFees,
+            totalPrice,
+            itineraries,
+            baggageAllowances,
+            passengerFares,
+            passengers);
+
+        return booking;
+    }
+
     public void Confirm(DateTime utcNow)
     {
         if (Status != BookingStatus.Pending)
             throw new DomainException($"Only pending bookings can be confirmed. Current status: {Status}.");
+
+        if (BookingType == BookingType.Hotel && (HotelDetail is null || FlightDetail is not null))
+            throw new DomainException("Hotel booking details are inconsistent.");
+
+        if (BookingType == BookingType.Flight)
+        {
+            if (FlightDetail is null || HotelDetail is not null || _guests.Count > 0)
+                throw new DomainException("Flight booking details are inconsistent.");
+
+            FlightDetail.IssueDemoTicketReference(utcNow);
+        }
 
         Status = BookingStatus.Confirmed;
         ConfirmedAtUtc = utcNow;
@@ -153,10 +222,25 @@ public class Booking : AggregateRoot
 
         if (Status == BookingStatus.Confirmed)
         {
-            if (HotelDetail is null)
-                throw new DomainException("Hotel booking details are missing.");
+            Money refundAmount;
+            switch (BookingType)
+            {
+                case BookingType.Hotel:
+                    if (HotelDetail is null || FlightDetail is not null)
+                        throw new DomainException("Hotel booking details are missing.");
+                    refundAmount = HotelDetail.CalculateCancellationRefund(utcNow);
+                    break;
 
-            var refundAmount = HotelDetail.CalculateCancellationRefund(utcNow);
+                case BookingType.Flight:
+                    if (FlightDetail is null || HotelDetail is not null)
+                        throw new DomainException("Flight booking details are missing.");
+                    refundAmount = FlightDetail.CalculateCancellationRefund(utcNow);
+                    break;
+
+                default:
+                    throw new DomainException($"Unsupported booking type '{BookingType}'.");
+            }
+
             CancelledAtUtc = utcNow;
             CancellationReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
             Status = refundAmount.Amount > 0 ? BookingStatus.RefundPending : BookingStatus.Cancelled;
