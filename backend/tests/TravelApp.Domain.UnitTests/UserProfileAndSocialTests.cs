@@ -58,6 +58,14 @@ public class UserProfileAndSocialTests
 
         Assert.Throws<DomainException>(() =>
             new SavedPassenger(userId, PassengerType.Infant, "Can", "Kaya", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(5))));
+
+        var todayUtc = DateOnly.FromDateTime(DateTime.UtcNow);
+        Assert.Throws<DomainException>(() =>
+            new SavedPassenger(userId, PassengerType.Adult, "Baby", "Kaya", todayUtc.AddYears(-1)));
+        Assert.Throws<DomainException>(() =>
+            new SavedPassenger(userId, PassengerType.Child, "Teen", "Kaya", todayUtc.AddYears(-15)));
+        Assert.Throws<DomainException>(() =>
+            new SavedPassenger(userId, PassengerType.Infant, "Toddler", "Kaya", todayUtc.AddYears(-3)));
     }
 
     [Fact]

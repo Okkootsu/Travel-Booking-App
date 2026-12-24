@@ -66,6 +66,18 @@ public class SavedPassenger : AggregateRoot
         if (dateOfBirth > todayUtc || dateOfBirth < new DateOnly(1900, 1, 1))
             throw new DomainException("Date of birth is invalid.");
 
+        var age = CalculateAge(dateOfBirth, todayUtc);
+        var ageMatches = passengerType switch
+        {
+            PassengerType.Adult => age >= 12,
+            PassengerType.Child => age is >= 2 and <= 11,
+            PassengerType.Infant => age is >= 0 and < 2,
+            _ => false
+        };
+
+        if (!ageMatches)
+            throw new DomainException($"Date of birth does not match passenger type '{passengerType}' (Adult 12+, Child 2-11, Infant under 2).");
+
         PassengerType = passengerType;
         FirstName = normalizedFirst;
         LastName = normalizedLast;
@@ -79,5 +91,13 @@ public class SavedPassenger : AggregateRoot
     {
         IsDefault = isDefault;
         UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    private static int CalculateAge(DateOnly dob, DateOnly asOfDate)
+    {
+        var age = asOfDate.Year - dob.Year;
+        if (dob > asOfDate.AddYears(-age))
+            age--;
+        return age;
     }
 }

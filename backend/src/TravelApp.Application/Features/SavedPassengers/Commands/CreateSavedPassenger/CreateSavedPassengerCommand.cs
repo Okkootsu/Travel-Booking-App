@@ -29,6 +29,29 @@ public class CreateSavedPassengerCommandValidator : AbstractValidator<CreateSave
         RuleFor(x => x.DateOfBirth)
             .Must(d => d >= new DateOnly(1900, 1, 1) && d <= DateOnly.FromDateTime(DateTime.UtcNow))
             .WithMessage("Date of birth is invalid.");
+
+        RuleFor(x => x)
+            .Must(x => MatchesAgeGroup(x.PassengerType, x.DateOfBirth))
+            .WithMessage("Date of birth must match the selected traveler type (Adult 12+, Child 2-11, Infant under 2).");
+    }
+
+    private static bool MatchesAgeGroup(PassengerType passengerType, DateOnly dob)
+    {
+        var todayUtc = DateOnly.FromDateTime(DateTime.UtcNow);
+        if (dob > todayUtc || dob < new DateOnly(1900, 1, 1))
+            return false;
+
+        var age = todayUtc.Year - dob.Year;
+        if (dob > todayUtc.AddYears(-age))
+            age--;
+
+        return passengerType switch
+        {
+            PassengerType.Adult => age >= 12,
+            PassengerType.Child => age is >= 2 and <= 11,
+            PassengerType.Infant => age is >= 0 and < 2,
+            _ => false
+        };
     }
 }
 

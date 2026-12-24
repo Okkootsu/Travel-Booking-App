@@ -252,36 +252,42 @@ export default function MyReviewsTab() {
           <p>You have not written any reviews yet.</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {reviews.map((review) => (
             <article
               key={review.id}
-              className="rounded-2xl border border-[#E4E8EE] bg-white p-5 space-y-2"
+              className="overflow-hidden rounded-2xl border border-[#E4E8EE] bg-white"
             >
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E8EE] bg-[#F7F8FA] px-5 py-3.5">
+                <div className="flex min-w-0 items-center gap-3">
+                  {review.hotelImageUrl && (
                     <Link
                       href={`/hotels/${review.hotelId}`}
-                      className="font-display text-sm font-bold text-[#0F172A] hover:text-[#0B3B59]"
+                      className="h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-[#E4E8EE] bg-white"
                     >
-                      {review.hotelName}
+                      <img
+                        src={review.hotelImageUrl}
+                        alt={review.hotelName}
+                        className="h-full w-full object-cover"
+                      />
                     </Link>
-                    <span className="inline-flex items-center gap-0.5 text-amber-400">
-                      {Array.from({ length: review.rating }, (_, i) => (
-                        <Star key={i} className="h-3.5 w-3.5 fill-amber-400" />
-                      ))}
-                    </span>
-                    {review.status === ReviewStatus.Hidden && (
-                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
-                        Hidden by moderator
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium text-[#526074]">
+                      Reviewed stay
+                    </p>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <Link
+                        href={`/hotels/${review.hotelId}`}
+                        className="truncate text-xs font-bold text-[#0B3B59] hover:underline"
+                      >
+                        {review.hotelName}
+                      </Link>
+                      <span className="text-[11px] text-[#526074] tabular-nums">
+                        {review.bookingReference}
                       </span>
-                    )}
+                    </div>
                   </div>
-                  <p className="text-xs text-[#526074] tabular-nums">
-                    Booking {review.bookingReference} •{" "}
-                    {review.createdAtUtc.slice(0, 10)}
-                  </p>
                 </div>
 
                 <div className="flex items-center gap-3">
@@ -310,15 +316,38 @@ export default function MyReviewsTab() {
                 </div>
               </div>
 
-              <h3 className="text-sm font-semibold text-[#0F172A]">
-                {review.title}
-              </h3>
-              <p className="text-sm text-[#526074]">{review.comment}</p>
-              {review.moderationNote && (
-                <p className="text-xs text-amber-800">
-                  Note: {review.moderationNote}
+              <div className="space-y-2.5 bg-white p-5">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="inline-flex items-center gap-0.5 text-amber-400">
+                    {Array.from({ length: review.rating }, (_, i) => (
+                      <Star key={i} className="h-4 w-4 fill-amber-400" />
+                    ))}
+                  </span>
+                  <span className="text-xs font-semibold text-[#0F172A] tabular-nums">
+                    {review.rating}.0 / 5
+                  </span>
+                  <span className="text-xs text-[#526074] tabular-nums">
+                    {review.createdAtUtc.slice(0, 10)}
+                  </span>
+                  {review.status === ReviewStatus.Hidden && (
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                      Hidden by moderator
+                    </span>
+                  )}
+                </div>
+
+                <h3 className="font-display text-base font-bold text-[#0F172A]">
+                  {review.title}
+                </h3>
+                <p className="border-l-2 border-[#0E7C7B]/35 pl-3.5 text-sm leading-relaxed text-[#334155]">
+                  {review.comment}
                 </p>
-              )}
+                {review.moderationNote && (
+                  <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                    Moderator note: {review.moderationNote}
+                  </p>
+                )}
+              </div>
             </article>
           ))}
         </div>

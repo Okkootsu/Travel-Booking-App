@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckoutFlightSkeleton } from "@/components/Skeleton";
-import { savedPassengersApi } from "@/features/account/api";
+import { savedPassengersApi, usersApi } from "@/features/account/api";
 import { SavedPassenger } from "@/features/account/types";
 import { useAuth } from "@/features/auth/AuthContext";
 import { bookingsApi } from "@/features/bookings/api";
@@ -171,14 +171,55 @@ function CheckoutFlightContent() {
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
-    savedPassengersApi
-      .getMine()
-      .then((list) => {
-        if (!cancelled) setSavedTravelers(list);
-      })
-      .catch(() => {
-        // Ignore silent preload failure
-      });
+
+    (async () => {
+      const [travelersResult, profileResult] = await Promise.allSettled([
+        savedPassengersApi.getMine(),
+        usersApi.getProfile(),
+      ]);
+
+      if (cancelled) return;
+
+      if (travelersResult.status === "fulfilled") {
+        const list = travelersResult.value;
+        setSavedTravelers(list);
+
+        const defaultTraveler = list.find((p) => p.isDefault);
+        if (defaultTraveler) {
+          setPassengers((prev) => {
+            const targetIdx = prev.findIndex(
+              (p) =>
+                p.passengerType === defaultTraveler.passengerType &&
+                !p.firstName.trim() &&
+                !p.lastName.trim(),
+            );
+            if (targetIdx === -1) return prev;
+            return prev.map((p, idx) =>
+              idx === targetIdx
+                ? {
+                    ...p,
+                    firstName: defaultTraveler.firstName,
+                    lastName: defaultTraveler.lastName,
+                    dateOfBirth: defaultTraveler.dateOfBirth,
+                    email: defaultTraveler.email ?? p.email,
+                  }
+                : p,
+            );
+          });
+        }
+      }
+
+      if (profileResult.status === "fulfilled") {
+        const profile = profileResult.value;
+        if (profile.phoneNumber) {
+          setContactPhone((prev) => prev || profile.phoneNumber || "");
+        }
+        if (profile.email) {
+          setContactEmail((prev) => prev || profile.email);
+        }
+      }
+    })();
+
     return () => {
       cancelled = true;
     };
@@ -405,7 +446,7 @@ function CheckoutFlightContent() {
                     {savedTravelers.length > 0 && (
                       <select
                         aria-label={`Fill passenger ${index + 1} from saved travelers`}
-                        defaultValue=""
+                        value=""
                         onChange={(e) => {
                           const picked = savedTravelers.find(
                             (st) => st.id === e.target.value,

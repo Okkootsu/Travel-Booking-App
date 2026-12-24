@@ -233,6 +233,76 @@ function CheckoutPaymentContent() {
                 {booking.totalAmount.currency}
               </p>
             </div>
+
+            <div className="grid grid-cols-1 gap-4 border-t border-[#E4E8EE] pt-4 text-xs sm:col-span-2 sm:grid-cols-2">
+              {(() => {
+                const maxGuests =
+                  booking.hotelDetail.adults + booking.hotelDetail.children;
+                const missingGuests = maxGuests - booking.guests.length;
+
+                return (
+                  <div className="space-y-1.5">
+                    <p className="font-semibold text-[#0F172A] tabular-nums">
+                      Guests ({booking.guests.length} / {maxGuests} listed)
+                    </p>
+                    {booking.guests.length > 0 ? (
+                      <ul className="space-y-1">
+                        {booking.guests.map((guest) => (
+                          <li
+                            key={guest.id}
+                            className="flex flex-wrap items-center gap-1.5 text-[#526074]"
+                          >
+                            <span className="font-medium text-[#0F172A]">
+                              {guest.firstName} {guest.lastName}
+                            </span>
+                            {guest.isPrimaryGuest && (
+                              <span className="rounded-full bg-[#0E7C7B]/12 px-2 py-0.5 text-[10px] font-semibold text-[#0E7C7B]">
+                                Primary
+                              </span>
+                            )}
+                            {guest.email && (
+                              <span className="text-[11px] text-[#526074]">
+                                {guest.email}
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-[#526074]">
+                        No guest details recorded.
+                      </p>
+                    )}
+                    {missingGuests > 0 && (
+                      <p className="pt-1 text-[11px] text-amber-800 tabular-nums">
+                        {missingGuests} additional{" "}
+                        {missingGuests === 1 ? "guest" : "guests"} not listed —
+                        details can be provided at check-in. Total covers all{" "}
+                        {maxGuests} guests.
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
+
+              <div className="space-y-2">
+                <p className="font-semibold text-[#0F172A]">
+                  Contact & special requests
+                </p>
+                <div className="space-y-0.5 text-[#526074]">
+                  <p>{booking.contactEmail}</p>
+                  <p className="tabular-nums">{booking.contactPhone}</p>
+                </div>
+                {booking.specialRequests && (
+                  <div className="rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] p-3 text-xs text-[#334155]">
+                    <p className="font-semibold text-[#0F172A] mb-0.5">
+                      Special requests
+                    </p>
+                    <p>{booking.specialRequests}</p>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         )}
 
@@ -362,6 +432,22 @@ function CheckoutPaymentContent() {
                   </span>
                 </div>
               </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 border-t border-[#E4E8EE] pt-4 text-xs sm:grid-cols-2">
+              <div className="space-y-0.5 text-[#526074]">
+                <p className="font-semibold text-[#0F172A] mb-1">Contact</p>
+                <p>{booking.contactEmail}</p>
+                <p className="tabular-nums">{booking.contactPhone}</p>
+              </div>
+              {booking.specialRequests && (
+                <div className="rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] p-3 text-xs text-[#334155]">
+                  <p className="font-semibold text-[#0F172A] mb-0.5">
+                    Special requests
+                  </p>
+                  <p>{booking.specialRequests}</p>
+                </div>
+              )}
             </div>
           </div>
         )}

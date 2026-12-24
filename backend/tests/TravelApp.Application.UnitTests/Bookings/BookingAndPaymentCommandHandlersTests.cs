@@ -45,6 +45,25 @@ public class BookingAndPaymentCommandHandlersTests
         Assert.Contains(result.Errors, e => e.PropertyName == nameof(CreateHotelBookingCommand.ContactEmail));
         Assert.Contains(result.Errors, e => e.PropertyName == nameof(CreateHotelBookingCommand.ContactPhone));
         Assert.Contains(result.Errors, e => e.PropertyName == nameof(CreateHotelBookingCommand.Guests));
+
+        var tooManyGuests = invalid with
+        {
+            CheckIn = CheckIn,
+            CheckOut = CheckOut,
+            Adults = 1,
+            Children = 0,
+            ContactEmail = "user@example.com",
+            ContactPhone = "+905551112233",
+            Guests =
+            [
+                new BookingGuestInputDto("Ali", "Yilmaz", null, true),
+                new BookingGuestInputDto("Ece", "Yilmaz", null, false)
+            ]
+        };
+
+        var tooManyResult = await validator.ValidateAsync(tooManyGuests);
+        Assert.False(tooManyResult.IsValid);
+        Assert.Contains(tooManyResult.Errors, e => e.PropertyName == nameof(CreateHotelBookingCommand.Guests));
     }
 
     [Fact]

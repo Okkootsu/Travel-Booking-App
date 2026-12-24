@@ -23,6 +23,51 @@ const EMPTY_FORM: SavedPassengerPayload = {
   isDefault: false,
 };
 
+function getAgeValidationError(
+  passengerType: PassengerType,
+  dateOfBirth: string,
+): string | null {
+  if (!dateOfBirth) return null;
+
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateOfBirth);
+  if (!match) return "Enter a valid date of birth.";
+
+  const dobYear = Number(match[1]);
+  const dobMonth = Number(match[2]);
+  const dobDay = Number(match[3]);
+
+  const now = new Date();
+  const todayYear = now.getUTCFullYear();
+  const todayMonth = now.getUTCMonth() + 1;
+  const todayDay = now.getUTCDate();
+
+  if (
+    dobYear < 1900 ||
+    dobYear > todayYear ||
+    (dobYear === todayYear &&
+      (dobMonth > todayMonth || (dobMonth === todayMonth && dobDay > todayDay)))
+  ) {
+    return "Date of birth cannot be in the future.";
+  }
+
+  let age = todayYear - dobYear;
+  if (todayMonth < dobMonth || (todayMonth === dobMonth && todayDay < dobDay)) {
+    age--;
+  }
+
+  if (passengerType === PassengerType.Adult && age < 12) {
+    return `Selected date of birth is age ${age}. Adults must be 12 or older.`;
+  }
+  if (passengerType === PassengerType.Child && (age < 2 || age > 11)) {
+    return `Selected date of birth is age ${age}. Children must be ages 2 to 11.`;
+  }
+  if (passengerType === PassengerType.Infant && age >= 2) {
+    return `Selected date of birth is age ${age}. Infants must be under 2.`;
+  }
+
+  return null;
+}
+
 export default function SavedPassengersTab() {
   const [passengers, setPassengers] = useState<SavedPassenger[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -31,6 +76,7 @@ export default function SavedPassengersTab() {
   const [form, setForm] = useState<SavedPassengerPayload>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
+  const ageError = getAgeValidationError(form.passengerType, form.dateOfBirth);
 
   useEffect(() => {
     let cancelled = false;
@@ -77,6 +123,10 @@ export default function SavedPassengersTab() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (ageError) {
+      toast.error(ageError);
+      return;
+    }
     setSaving(true);
     try {
       const payload: SavedPassengerPayload = {
@@ -98,9 +148,16 @@ export default function SavedPassengersTab() {
       setEditingId(null);
       setReloadTick((t) => t + 1);
     } catch (err) {
-      toast.error(
-        err instanceof ApiError ? err.message : "Could not save traveler.",
-      );
+      let message = "Could not save traveler.";
+      if (err instanceof ApiError) {
+        if (err.errors) {
+          const firstKey = Object.keys(err.errors)[0];
+          message = err.errors[firstKey]?.[0] ?? err.message;
+        } else {
+          message = err.message;
+        }
+      }
+      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -198,11 +255,19 @@ export default function SavedPassengersTab() {
                 type="date"
                 required
                 value={form.dateOfBirth}
+                max={new Date().toISOString().split("T")[0]}
                 onChange={(e) =>
                   setForm({ ...form, dateOfBirth: e.target.value })
                 }
-                className="rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3 py-2 text-sm tabular-nums focus:border-[#0B3B59] focus:bg-white focus:outline-none"
+                className={`rounded-xl border bg-[#F7F8FA] px-3 py-2 text-sm tabular-nums focus:bg-white focus:outline-none ${
+                  ageError
+                    ? "border-red-400 focus:border-red-500"
+                    : "border-[#E4E8EE] focus:border-[#0B3B59]"
+                }`}
               />
+              {ageError && (
+                <p className="text-xs font-medium text-red-600">{ageError}</p>
+              )}
             </div>
             <input
               type="email"
@@ -227,8 +292,8 @@ export default function SavedPassengersTab() {
 
           <button
             type="submit"
-            disabled={saving}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#0B3B59] px-4 py-2 text-xs font-semibold text-white hover:bg-[#082D45] disabled:opacity-60 cursor-pointer"
+            disabled={saving || Boolean(ageError)}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#0B3B59] px-4 py-2 text-xs font-semibold text-white hover:bg-[#082D45] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
           >
             {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             <span>{editingId ? "Save changes" : "Save traveler"}</span>

@@ -57,6 +57,11 @@ public class CreateHotelBookingCommandValidator : AbstractValidator<CreateHotelB
         RuleFor(x => x.Guests)
             .NotEmpty().WithMessage("At least one guest is required.");
 
+        RuleFor(x => x.Guests)
+            .Must((cmd, guests) => guests.Count <= cmd.Adults + cmd.Children)
+            .When(x => x.Guests is not null)
+            .WithMessage("Number of guests cannot exceed total adults and children.");
+
         RuleForEach(x => x.Guests).ChildRules(guest =>
         {
             guest.RuleFor(g => g.FirstName)
