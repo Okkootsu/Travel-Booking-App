@@ -15,6 +15,12 @@ import {
   MealPlan,
   RoomOffer,
 } from "@/features/hotels/types";
+import {
+  localizeCity,
+  localizeCountry,
+  localizeRatePlan,
+  localizeRoomName,
+} from "@/features/preferences/catalog";
 import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { ApiError } from "@/lib/api-client";
 import { Ban, Check, Info, Loader2, Plus, Trash2 } from "lucide-react";
@@ -27,7 +33,7 @@ function CheckoutHotelContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useAuth();
-  const { currency, t, formatPrice } = usePreferences();
+  const { locale, currency, t, formatPrice } = usePreferences();
 
   const getMealPlanText = (mealPlan: MealPlan): string => {
     switch (mealPlan) {
@@ -586,7 +592,8 @@ function CheckoutHotelContent() {
               {hotel.name}
             </h2>
             <p className="text-xs text-[#526074]">
-              {hotel.city}, {hotel.country}
+              {localizeCity(hotel.city, locale)},{" "}
+              {localizeCountry(hotel.country, locale)}
             </p>
           </div>
 
@@ -594,13 +601,17 @@ function CheckoutHotelContent() {
             <div className="flex justify-between gap-2">
               <span className="text-[#526074]">{t("checkout.room")}</span>
               <span className="font-semibold text-right">
-                {selectedOffer.roomTypeName}
+                {localizeRoomName(selectedOffer.roomTypeName, locale)}
               </span>
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-[#526074]">{t("checkout.ratePlan")}</span>
               <span className="font-semibold text-right">
-                {selectedOffer.ratePlanName}
+                {localizeRatePlan(
+                  selectedOffer.ratePlanCode,
+                  selectedOffer.ratePlanName,
+                  locale,
+                )}
               </span>
             </div>
             <div className="flex justify-between gap-2">

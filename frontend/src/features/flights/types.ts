@@ -234,10 +234,18 @@ export function getCancellationSummary(fare: FareDetails): string {
   return `Refundable with ${fare.refundPenaltyPercentage}% penalty before departure`;
 }
 
-export function formatDuration(minutes: number): string {
+export function formatDuration(
+  minutes: number,
+  locale: "en" | "tr" = "en",
+): string {
   const safe = Math.max(0, Math.round(minutes));
   const hours = Math.floor(safe / 60);
   const mins = safe % 60;
+  if (locale === "tr") {
+    if (hours === 0) return `${mins}dk`;
+    if (mins === 0) return `${hours}sa`;
+    return `${hours}sa ${mins}dk`;
+  }
   if (hours === 0) return `${mins}m`;
   if (mins === 0) return `${hours}h`;
   return `${hours}h ${mins}m`;
@@ -250,8 +258,11 @@ export function formatUtcTime(isoString: string): string {
   return `${h}:${m}`;
 }
 
-export function formatUtcDateShort(isoString: string): string {
-  const months = [
+export function formatUtcDateShort(
+  isoString: string,
+  locale: "en" | "tr" = "en",
+): string {
+  const monthsEn = [
     "Jan",
     "Feb",
     "Mar",
@@ -265,8 +276,25 @@ export function formatUtcDateShort(isoString: string): string {
     "Nov",
     "Dec",
   ];
+  const monthsTr = [
+    "Oca",
+    "Şub",
+    "Mar",
+    "Nis",
+    "May",
+    "Haz",
+    "Tem",
+    "Ağu",
+    "Eyl",
+    "Eki",
+    "Kas",
+    "Ara",
+  ];
   const date = new Date(isoString);
-  return `${months[date.getUTCMonth()]} ${date.getUTCDate()}`;
+  if (locale === "tr") {
+    return `${date.getUTCDate()} ${monthsTr[date.getUTCMonth()]}`;
+  }
+  return `${monthsEn[date.getUTCMonth()]} ${date.getUTCDate()}`;
 }
 
 export function formatDayOffset(depIso: string, arrIso: string): string {

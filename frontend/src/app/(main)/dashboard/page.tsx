@@ -18,6 +18,10 @@ import {
   FlightFareType,
   formatUtcDateShort,
 } from "@/features/flights/types";
+import {
+  localizeCity,
+  localizeRoomName,
+} from "@/features/preferences/catalog";
 import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { TranslationKey } from "@/features/preferences/translations";
 import { ApiError } from "@/lib/api-client";
@@ -61,7 +65,7 @@ const STATUS_TABS: { labelKey: TranslationKey; value: BookingStatus | null }[] =
 
 function DashboardContent() {
   const { user, logout } = useAuth();
-  const { t, formatPrice } = usePreferences();
+  const { locale, t, formatPrice } = usePreferences();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -316,9 +320,9 @@ function DashboardContent() {
                   booking.flightSummary ? (
                     <>
                       <p className="font-display text-base font-bold text-[#0F172A] tabular-nums">
-                        {booking.flightSummary.originCityName} (
+                        {localizeCity(booking.flightSummary.originCityName, locale)} (
                         {booking.flightSummary.originAirportCode}) —{" "}
-                        {booking.flightSummary.destinationCityName} (
+                        {localizeCity(booking.flightSummary.destinationCityName, locale)} (
                         {booking.flightSummary.destinationAirportCode})
                       </p>
                       <p className="flex flex-wrap items-center gap-1.5 text-xs text-[#526074] tabular-nums">
@@ -326,9 +330,10 @@ function DashboardContent() {
                         <span>
                           {formatUtcDateShort(
                             booking.flightSummary.departureAtUtc,
+                            locale,
                           )}
                           {booking.flightSummary.returnDepartureAtUtc
-                            ? ` – ${formatUtcDateShort(booking.flightSummary.returnDepartureAtUtc)}`
+                            ? ` – ${formatUtcDateShort(booking.flightSummary.returnDepartureAtUtc, locale)}`
                             : ""}
                           {" • "}
                           {booking.flightSummary.primaryAirlineName} •{" "}
@@ -348,7 +353,9 @@ function DashboardContent() {
                     <>
                       <p className="font-display text-base font-bold text-[#0F172A]">
                         {booking.hotelName ?? t("dash.stay")}
-                        {booking.roomTypeName ? ` — ${booking.roomTypeName}` : ""}
+                        {booking.roomTypeName
+                          ? ` — ${localizeRoomName(booking.roomTypeName, locale)}`
+                          : ""}
                       </p>
                       {booking.checkIn && booking.checkOut && (
                         <p className="flex items-center gap-1.5 text-xs text-[#526074] tabular-nums">

@@ -1,17 +1,16 @@
 import { WishlistButton } from "@/components/WishlistButton";
 import { WishlistItemType } from "@/features/account/types";
 import { HotelSearchItem, PropertyType } from "@/features/hotels/types";
-import { Price, T } from "@/features/preferences/TranslatedText";
+import {
+  LocalizedAmenity,
+  LocalizedCity,
+  LocalizedCountry,
+  Price,
+  T,
+} from "@/features/preferences/TranslatedText";
 import { TranslationKey } from "@/features/preferences/translations";
 import { MapPin, Star } from "lucide-react";
 import Link from "next/link";
-
-function formatAmenityLabel(code: string): string {
-  return code
-    .split("-")
-    .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ""))
-    .join(" ");
-}
 
 function getPropertyTypeKey(type: PropertyType): TranslationKey {
   switch (type) {
@@ -91,7 +90,8 @@ export default function HotelCard({
           <p className="flex items-center gap-1 text-xs text-[#526074]">
             <MapPin className="h-3.5 w-3.5 shrink-0 text-[#526074]" />
             <span className="truncate">
-              {hotel.destinationName}, {hotel.country}
+              <LocalizedCity name={hotel.destinationName} />,{" "}
+              <LocalizedCountry name={hotel.country} />
               {hotel.distanceToCenterKm > 0 ? (
                 <>
                   {" ("}
@@ -114,7 +114,7 @@ export default function HotelCard({
               key={amenity}
               className="rounded-md border border-[#E4E8EE] bg-[#F7F8FA] px-2 py-0.5 text-[11px] font-medium text-[#526074]"
             >
-              {formatAmenityLabel(amenity)}
+              <LocalizedAmenity code={amenity} />
             </span>
           ))}
         </div>

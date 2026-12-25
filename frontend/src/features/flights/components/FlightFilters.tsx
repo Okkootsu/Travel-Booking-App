@@ -1,6 +1,7 @@
 "use client";
 
 import { Airline, FlightSortBy } from "@/features/flights/types";
+import { convertFromUsd, convertToUsd } from "@/features/preferences/currency";
 import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { TranslationKey } from "@/features/preferences/translations";
 import { SlidersHorizontal } from "lucide-react";
@@ -28,7 +29,7 @@ export default function FlightFilters({ airlines }: FlightFiltersProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const paramsString = searchParams.toString();
-  const { t } = usePreferences();
+  const { currency, t } = usePreferences();
 
   const urlSortBy = searchParams.get("sortBy") ?? String(FlightSortBy.PriceAsc);
   const urlMaxStops = searchParams.get("maxStops") ?? "";
@@ -44,15 +45,23 @@ export default function FlightFilters({ airlines }: FlightFiltersProps) {
     .map((c) => c.trim().toUpperCase())
     .filter(Boolean);
 
-  const [prevParams, setPrevParams] = useState(paramsString);
-  const [minPrice, setMinPrice] = useState(urlMinPrice);
-  const [maxPrice, setMaxPrice] = useState(urlMaxPrice);
+  const displayMinPrice = urlMinPrice
+    ? String(Math.round(convertFromUsd(Number(urlMinPrice), currency)))
+    : "";
+  const displayMaxPrice = urlMaxPrice
+    ? String(Math.round(convertFromUsd(Number(urlMaxPrice), currency)))
+    : "";
+  const syncKey = `${paramsString}|${currency}`;
+
+  const [prevSyncKey, setPrevSyncKey] = useState(syncKey);
+  const [minPrice, setMinPrice] = useState(displayMinPrice);
+  const [maxPrice, setMaxPrice] = useState(displayMaxPrice);
   const [maxDuration, setMaxDuration] = useState(urlMaxDuration);
 
-  if (paramsString !== prevParams) {
-    setPrevParams(paramsString);
-    setMinPrice(urlMinPrice);
-    setMaxPrice(urlMaxPrice);
+  if (syncKey !== prevSyncKey) {
+    setPrevSyncKey(syncKey);
+    setMinPrice(displayMinPrice);
+    setMaxPrice(displayMaxPrice);
     setMaxDuration(urlMaxDuration);
   }
 
@@ -95,11 +104,23 @@ export default function FlightFilters({ airlines }: FlightFiltersProps) {
   const applyRanges = (e: React.FormEvent) => {
     e.preventDefault();
     updateParams((p) => {
-      if (minPrice.trim()) p.set("minPrice", minPrice.trim());
-      else p.delete("minPrice");
+      if (minPrice.trim() && Number(minPrice.trim()) >= 0) {
+        p.set(
+          "minPrice",
+          String(convertToUsd(Number(minPrice.trim()), currency)),
+        );
+      } else {
+        p.delete("minPrice");
+      }
 
-      if (maxPrice.trim()) p.set("maxPrice", maxPrice.trim());
-      else p.delete("maxPrice");
+      if (maxPrice.trim() && Number(maxPrice.trim()) >= 0) {
+        p.set(
+          "maxPrice",
+          String(convertToUsd(Number(maxPrice.trim()), currency)),
+        );
+      } else {
+        p.delete("maxPrice");
+      }
 
       if (maxDuration.trim()) p.set("maxDurationMinutes", maxDuration.trim());
       else p.delete("maxDurationMinutes");
@@ -245,7 +266,7 @@ export default function FlightFilters({ airlines }: FlightFiltersProps) {
           <input
             type="number"
             min={0}
-            placeholder={`${t("hotels.min")} USD`}
+            placeholder={`${t("hotels.min")} ${currency}`}
             value={minPrice}
             onChange={(e) => setMinPrice(e.target.value)}
             className="w-full rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-2.5 py-2 text-xs text-[#0F172A] tabular-nums focus:border-[#0B3B59] focus:bg-white focus:outline-none"
@@ -253,7 +274,7 @@ export default function FlightFilters({ airlines }: FlightFiltersProps) {
           <input
             type="number"
             min={0}
-            placeholder={`${t("hotels.max")} USD`}
+            placeholder={`${t("hotels.max")} ${currency}`}
             value={maxPrice}
             onChange={(e) => setMaxPrice(e.target.value)}
             className="w-full rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-2.5 py-2 text-xs text-[#0F172A] tabular-nums focus:border-[#0B3B59] focus:bg-white focus:outline-none"

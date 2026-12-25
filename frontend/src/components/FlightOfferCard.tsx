@@ -17,6 +17,10 @@ import {
   getFareBadgeClass,
   getMinutesBetween,
 } from "@/features/flights/types";
+import {
+  localizeAirportName,
+  localizeCity,
+} from "@/features/preferences/catalog";
 import { usePreferences } from "@/features/preferences/PreferencesContext";
 import {
   Briefcase,
@@ -37,7 +41,7 @@ interface FlightOfferCardProps {
 
 export function FlightOfferCard({ offer, criteria }: FlightOfferCardProps) {
   const [expanded, setExpanded] = useState(false);
-  const { t, formatPrice } = usePreferences();
+  const { locale, t, formatPrice } = usePreferences();
 
   const fareLabel = (fareType: FlightFareType) => {
     switch (fareType) {
@@ -229,7 +233,7 @@ export function FlightOfferCard({ offer, criteria }: FlightOfferCardProps) {
                       : t("flights.returnItinerary")}
                   </span>
                   <span className="text-[#526074] tabular-nums">
-                    {t("checkout.total")} {formatDuration(itinerary.totalDurationMinutes)} •{" "}
+                    {t("checkout.total")} {formatDuration(itinerary.totalDurationMinutes, locale)} •{" "}
                     {itinerary.stopsCount === 0
                       ? t("flights.direct")
                       : t("flights.stopVia", {
@@ -251,9 +255,9 @@ export function FlightOfferCard({ offer, criteria }: FlightOfferCardProps) {
                         {prev && (
                           <div className="rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] px-3 py-1.5 text-[11px] font-medium text-[#526074] tabular-nums">
                             {t("flights.connectionIn", {
-                              city: prev.destinationCityName,
+                              city: localizeCity(prev.destinationCityName, locale),
                               code: prev.destinationAirportCode,
-                              duration: formatDuration(layoverMinutes),
+                              duration: formatDuration(layoverMinutes, locale),
                             })}
                           </div>
                         )}
@@ -265,12 +269,12 @@ export function FlightOfferCard({ offer, criteria }: FlightOfferCardProps) {
                               {formatUtcTime(seg.arrivalAtUtc)}{" "}
                               {seg.destinationAirportCode}{" "}
                               <span className="text-[#526074] font-normal">
-                                ({formatUtcDateShort(seg.departureAtUtc)} UTC)
+                                ({formatUtcDateShort(seg.departureAtUtc, locale)} UTC)
                               </span>
                             </p>
                             <p className="text-[#526074]">
-                              {seg.originAirportName} to{" "}
-                              {seg.destinationAirportName}
+                              {localizeAirportName(seg.originAirportName, locale)} →{" "}
+                              {localizeAirportName(seg.destinationAirportName, locale)}
                             </p>
                           </div>
                           <div className="text-[#526074] sm:text-right">
@@ -278,7 +282,7 @@ export function FlightOfferCard({ offer, criteria }: FlightOfferCardProps) {
                               {seg.marketingAirlineName} • {seg.flightNumber}
                             </p>
                             <p className="tabular-nums">
-                              {formatDuration(seg.durationMinutes)}
+                              {formatDuration(seg.durationMinutes, locale)}
                               {seg.aircraftType ? ` • ${seg.aircraftType}` : ""}
                             </p>
                           </div>
@@ -315,9 +319,23 @@ export function FlightOfferCard({ offer, criteria }: FlightOfferCardProps) {
                 {offer.baggageAllowances.map((bag) => (
                   <p key={bag.type}>
                     <span className="font-semibold text-[#0F172A]">
-                      {bag.type === BaggageType.Cabin ? "Cabin:" : "Checked:"}
+                      {bag.type === BaggageType.Cabin
+                        ? t("flights.baggageCabin")
+                        : t("flights.baggageChecked")}
                     </span>{" "}
-                    {bag.description ?? `${bag.quantity} item(s)`}
+                    {bag.type === BaggageType.Cabin
+                      ? bag.quantity > 0
+                        ? t("flights.cabinBag", {
+                            qty: bag.quantity,
+                            kg: bag.maxWeightKg ?? 8,
+                          })
+                        : t("flights.noCheckedBag")
+                      : bag.quantity > 0
+                        ? t("flights.checkedBag", {
+                            qty: bag.quantity,
+                            kg: bag.maxWeightKg ?? 20,
+                          })
+                        : t("flights.noCheckedBag")}
                   </p>
                 ))}
               </div>
@@ -369,7 +387,7 @@ function ItineraryRow({
   itinerary: FlightItinerary;
   showDirection: boolean;
 }) {
-  const { t } = usePreferences();
+  const { locale, t } = usePreferences();
   const first = itinerary.segments[0];
   const last = itinerary.segments[itinerary.segments.length - 1];
   const dayOffset = formatDayOffset(first.departureAtUtc, last.arrivalAtUtc);
@@ -393,7 +411,7 @@ function ItineraryRow({
             {first.marketingAirlineName}
           </p>
           <p className="truncate text-[11px] text-[#526074] tabular-nums">
-            {flightNumbers} • {formatUtcDateShort(first.departureAtUtc)}
+            {flightNumbers} • {formatUtcDateShort(first.departureAtUtc, locale)}
           </p>
         </div>
       </div>
@@ -410,7 +428,7 @@ function ItineraryRow({
 
         <div className="flex flex-col items-center gap-1 px-1">
           <span className="text-[11px] font-medium text-[#526074] tabular-nums">
-            {formatDuration(itinerary.totalDurationMinutes)}
+            {formatDuration(itinerary.totalDurationMinutes, locale)}
           </span>
           <div className="relative flex w-full items-center">
             <span className="h-1.5 w-1.5 rounded-full bg-[#0B3B59]" />

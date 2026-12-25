@@ -188,10 +188,42 @@ export function PreferencesProvider({
   );
 }
 
+const emptySubscribe = () => () => {};
+const getClientHydrated = () => true;
+const getServerHydrated = () => false;
+
+const serverTranslate = (
+  key: TranslationKey,
+  vars?: Record<string, string | number>,
+) => translate("en", key, vars);
+
+const serverFormatPrice = (money: Money) =>
+  formatConvertedMoney(money, "USD", "en");
+
+const serverConvertPrice = (money: Money) => convertMoney(money, "USD");
+
 export function usePreferences() {
   const ctx = useContext(PreferencesContext);
   if (!ctx) {
     throw new Error("usePreferences must be used within PreferencesProvider");
   }
-  return ctx;
+
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    getClientHydrated,
+    getServerHydrated,
+  );
+
+  return useMemo(() => {
+    if (isHydrated) return ctx;
+    return {
+      locale: "en" as SupportedLocale,
+      currency: "USD" as SupportedCurrency,
+      setLocale: ctx.setLocale,
+      setCurrency: ctx.setCurrency,
+      t: serverTranslate,
+      formatPrice: serverFormatPrice,
+      convertPrice: serverConvertPrice,
+    };
+  }, [isHydrated, ctx]);
 }

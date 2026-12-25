@@ -10,7 +10,12 @@ import {
   parseRoomOffersSearchParams,
 } from "@/features/hotels/search-params";
 import { HotelDetails, RoomOffer } from "@/features/hotels/types";
-import { T } from "@/features/preferences/TranslatedText";
+import {
+  LocalizedAmenity,
+  LocalizedCity,
+  LocalizedCountry,
+  T,
+} from "@/features/preferences/TranslatedText";
 import { ApiError } from "@/lib/api-client";
 import { Check, ChevronRight, Clock, MapPin, Star } from "lucide-react";
 import Link from "next/link";
@@ -78,13 +83,7 @@ async function HotelDetailContent({
   const galleryImages = hotel.images.filter(
     (img) => img.id !== primaryImage?.id,
   );
-  const fullAddress = [
-    hotel.street,
-    hotel.district,
-    hotel.city,
-    hotel.postalCode,
-    hotel.country,
-  ]
+  const localAddressPrefix = [hotel.street, hotel.district]
     .filter(Boolean)
     .join(", ");
 
@@ -99,7 +98,7 @@ async function HotelDetailContent({
           href={`/hotels?destination=${hotel.destinationSlug}`}
           className="hover:text-[#0B3B59]"
         >
-          {hotel.destinationName}
+          <LocalizedCity name={hotel.destinationName} />
         </Link>
         <ChevronRight className="h-3.5 w-3.5" />
         <span className="text-[#0F172A]">{hotel.name}</span>
@@ -119,7 +118,12 @@ async function HotelDetailContent({
           </h1>
           <p className="flex items-center gap-1.5 text-sm text-[#526074]">
             <MapPin className="h-4 w-4 shrink-0 text-[#0B3B59]" />
-            <span>{fullAddress}</span>
+            <span>
+              {localAddressPrefix ? `${localAddressPrefix}, ` : ""}
+              <LocalizedCity name={hotel.city} />
+              {hotel.postalCode ? `, ${hotel.postalCode}` : ""},{" "}
+              <LocalizedCountry name={hotel.country} />
+            </span>
           </p>
           <p className="flex items-center gap-1.5 text-xs text-[#526074] tabular-nums">
             <Clock className="h-3.5 w-3.5" />
@@ -213,7 +217,12 @@ async function HotelDetailContent({
                     className="flex items-center gap-2 rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3 py-2 text-xs font-medium text-[#0F172A]"
                   >
                     <Check className="h-3.5 w-3.5 shrink-0 text-[#0E7C7B]" />
-                    <span>{amenity.name}</span>
+                    <span>
+                      <LocalizedAmenity
+                        code={amenity.code}
+                        fallback={amenity.name}
+                      />
+                    </span>
                   </div>
                 ))}
               </div>
@@ -257,7 +266,10 @@ async function HotelDetailContent({
             </h3>
             <SimpleMap lat={hotel.latitude} lng={hotel.longitude} />
             <p className="text-xs leading-relaxed text-[#526074]">
-              {fullAddress}
+              {localAddressPrefix ? `${localAddressPrefix}, ` : ""}
+              <LocalizedCity name={hotel.city} />
+              {hotel.postalCode ? `, ${hotel.postalCode}` : ""},{" "}
+              <LocalizedCountry name={hotel.country} />
             </p>
           </div>
         </aside>

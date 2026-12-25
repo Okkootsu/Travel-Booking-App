@@ -1,6 +1,11 @@
 "use client";
 
 import StarRating from "@/components/StarRating";
+import {
+  localizeAmenity,
+  resolveAmenityCodeFromInput,
+} from "@/features/preferences/catalog";
+import { convertFromUsd, convertToUsd } from "@/features/preferences/currency";
 import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { SlidersHorizontal, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -55,23 +60,32 @@ export default function HotelFilters() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { locale, t } = usePreferences();
+  const { locale, currency, t } = usePreferences();
 
   const urlMinPrice = searchParams.get("minPrice") ?? "";
   const urlMaxPrice = searchParams.get("maxPrice") ?? "";
 
-  const [minPriceInput, setMinPriceInput] = useState(urlMinPrice);
-  const [prevUrlMinPrice, setPrevUrlMinPrice] = useState(urlMinPrice);
-  if (urlMinPrice !== prevUrlMinPrice) {
-    setPrevUrlMinPrice(urlMinPrice);
-    setMinPriceInput(urlMinPrice);
+  const displayMinFromUrl = urlMinPrice
+    ? String(Math.round(convertFromUsd(Number(urlMinPrice), currency)))
+    : "";
+  const displayMaxFromUrl = urlMaxPrice
+    ? String(Math.round(convertFromUsd(Number(urlMaxPrice), currency)))
+    : "";
+
+  const minSyncKey = `${urlMinPrice}|${currency}`;
+  const [minPriceInput, setMinPriceInput] = useState(displayMinFromUrl);
+  const [prevMinSyncKey, setPrevMinSyncKey] = useState(minSyncKey);
+  if (minSyncKey !== prevMinSyncKey) {
+    setPrevMinSyncKey(minSyncKey);
+    setMinPriceInput(displayMinFromUrl);
   }
 
-  const [maxPriceInput, setMaxPriceInput] = useState(urlMaxPrice);
-  const [prevUrlMaxPrice, setPrevUrlMaxPrice] = useState(urlMaxPrice);
-  if (urlMaxPrice !== prevUrlMaxPrice) {
-    setPrevUrlMaxPrice(urlMaxPrice);
-    setMaxPriceInput(urlMaxPrice);
+  const maxSyncKey = `${urlMaxPrice}|${currency}`;
+  const [maxPriceInput, setMaxPriceInput] = useState(displayMaxFromUrl);
+  const [prevMaxSyncKey, setPrevMaxSyncKey] = useState(maxSyncKey);
+  if (maxSyncKey !== prevMaxSyncKey) {
+    setPrevMaxSyncKey(maxSyncKey);
+    setMaxPriceInput(displayMaxFromUrl);
   }
 
   const [amenityInput, setAmenityInput] = useState("");
@@ -111,7 +125,7 @@ export default function HotelFilters() {
   useEffect(() => {
     const trimmedMin = minPriceInput.trim();
     const trimmedMax = maxPriceInput.trim();
-    if (trimmedMin === urlMinPrice && trimmedMax === urlMaxPrice) {
+    if (trimmedMin === displayMinFromUrl && trimmedMax === displayMaxFromUrl) {
       return;
     }
 
@@ -119,13 +133,19 @@ export default function HotelFilters() {
       const params = new URLSearchParams(searchParams.toString());
 
       if (trimmedMin !== "" && Number(trimmedMin) >= 0) {
-        params.set("minPrice", trimmedMin);
+        params.set(
+          "minPrice",
+          String(convertToUsd(Number(trimmedMin), currency)),
+        );
       } else {
         params.delete("minPrice");
       }
 
       if (trimmedMax !== "" && Number(trimmedMax) >= 0) {
-        params.set("maxPrice", trimmedMax);
+        params.set(
+          "maxPrice",
+          String(convertToUsd(Number(trimmedMax), currency)),
+        );
       } else {
         params.delete("maxPrice");
       }
@@ -139,8 +159,9 @@ export default function HotelFilters() {
   }, [
     minPriceInput,
     maxPriceInput,
-    urlMinPrice,
-    urlMaxPrice,
+    displayMinFromUrl,
+    displayMaxFromUrl,
+    currency,
     pathname,
     router,
     searchParams,
@@ -173,10 +194,10 @@ export default function HotelFilters() {
   };
 
   const addAmenityCode = () => {
-    const normalized = normalizeAmenityCode(amenityInput);
-    if (!normalized) return;
+    const resolved = resolveAmenityCodeFromInput(amenityInput);
+    if (!resolved) return;
 
-    const next = Array.from(new Set([...selectedAmenityCodes, normalized]));
+    const next = Array.from(new Set([...selectedAmenityCodes, resolved]));
     setAmenityInput("");
 
     pushParams((params) => {
@@ -249,7 +270,7 @@ export default function HotelFilters() {
 
       <div className="flex flex-col gap-2.5 border-t border-[#E4E8EE] pt-4">
         <h3 className="font-display text-sm font-bold text-[#0F172A]">
-          {t("hotels.nightlyBudget")}
+          {t("hotels.nightlyBudget", { currency })}
         </h3>
 
         <div className="grid grid-cols-2 gap-2.5">
@@ -265,7 +286,7 @@ export default function HotelFilters() {
               id="minPrice"
               min={0}
               className="w-full rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3 py-1.5 text-sm font-medium text-[#0F172A] tabular-nums focus:border-[#0B3B59] focus:bg-white focus:outline-none"
-              placeholder="50"
+              placeholder={String(Math.round(convertFromUsd(50, currency)))}
               value={minPriceInput}
               onChange={(e) => setMinPriceInput(e.target.value)}
             />
@@ -283,7 +304,7 @@ export default function HotelFilters() {
               id="maxPrice"
               min={0}
               className="w-full rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3 py-1.5 text-sm font-medium text-[#0F172A] tabular-nums focus:border-[#0B3B59] focus:bg-white focus:outline-none"
-              placeholder="500"
+              placeholder={String(Math.round(convertFromUsd(500, currency)))}
               value={maxPriceInput}
               onChange={(e) => setMaxPriceInput(e.target.value)}
             />
@@ -402,7 +423,7 @@ export default function HotelFilters() {
                 className="inline-flex items-center gap-1 rounded-full border border-[#0E7C7B]/30 bg-[#0E7C7B]/10 px-2.5 py-1 text-xs font-medium text-[#0E7C7B] hover:bg-[#0E7C7B]/15 cursor-pointer"
                 onClick={() => removeAmenityCode(code)}
               >
-                <span>{code}</span>
+                <span>{localizeAmenity(code, locale)}</span>
                 <X className="h-3 w-3" />
               </button>
             ))}

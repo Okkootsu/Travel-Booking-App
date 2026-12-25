@@ -74,7 +74,7 @@ function CheckoutFlightContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useAuth();
-  const { currency, t, formatPrice } = usePreferences();
+  const { locale, currency, t, formatPrice } = usePreferences();
 
   const ageHint = (type: PassengerType) => {
     switch (type) {
@@ -662,7 +662,7 @@ function CheckoutFlightContent() {
                         : t("flights.inbound")}
                     </span>
                     <span className="tabular-nums">
-                      {formatUtcDateShort(first.departureAtUtc)}
+                      {formatUtcDateShort(first.departureAtUtc, locale)}
                     </span>
                   </div>
                   <p className="flex items-center gap-1.5 font-semibold text-[#0F172A] tabular-nums">
@@ -678,7 +678,7 @@ function CheckoutFlightContent() {
                   </p>
                   <p className="text-[11px] text-[#526074] tabular-nums">
                     {first.marketingAirlineName} •{" "}
-                    {formatDuration(itinerary.totalDurationMinutes)} •{" "}
+                    {formatDuration(itinerary.totalDurationMinutes, locale)} •{" "}
                     {itinerary.stopsCount === 0
                       ? t("flights.direct")
                       : t("flights.stopVia", {
@@ -695,9 +695,23 @@ function CheckoutFlightContent() {
             {offer.baggageAllowances.map((bag) => (
               <p key={bag.type}>
                 <span className="font-semibold text-[#0F172A]">
-                  {bag.type === BaggageType.Cabin ? "Cabin:" : "Checked:"}
+                  {bag.type === BaggageType.Cabin
+                    ? t("flights.baggageCabin")
+                    : t("flights.baggageChecked")}
                 </span>{" "}
-                {bag.description ?? `${bag.quantity} item(s)`}
+                {bag.type === BaggageType.Cabin
+                  ? bag.quantity > 0
+                    ? t("flights.cabinBag", {
+                        qty: bag.quantity,
+                        kg: bag.maxWeightKg ?? 8,
+                      })
+                    : t("flights.noCheckedBag")
+                  : bag.quantity > 0
+                    ? t("flights.checkedBag", {
+                        qty: bag.quantity,
+                        kg: bag.maxWeightKg ?? 20,
+                      })
+                    : t("flights.noCheckedBag")}
               </p>
             ))}
           </div>

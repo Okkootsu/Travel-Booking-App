@@ -33,6 +33,22 @@ export function isSupportedLocale(value?: string | null): value is SupportedLoca
   return value === "en" || value === "tr";
 }
 
+export function convertFromUsd(
+  amountUsd: number,
+  targetCurrency: SupportedCurrency,
+): number {
+  const rate = RATES_FROM_USD[targetCurrency] ?? 1;
+  return Math.round(amountUsd * rate * 100) / 100;
+}
+
+export function convertToUsd(
+  amount: number,
+  fromCurrency: SupportedCurrency,
+): number {
+  const rate = RATES_FROM_USD[fromCurrency] ?? 1;
+  return Math.round((amount / rate) * 100) / 100;
+}
+
 export function convertMoney(
   money: Money,
   targetCurrency: SupportedCurrency,

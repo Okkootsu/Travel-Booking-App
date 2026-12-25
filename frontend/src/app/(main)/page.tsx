@@ -1,6 +1,10 @@
 import { HeroSearchTabs } from "@/components/HeroSearchTabs";
 import { SearchBarSkeleton } from "@/components/Skeleton";
-import { T } from "@/features/preferences/TranslatedText";
+import {
+  LocalizedCity,
+  LocalizedCountry,
+  T,
+} from "@/features/preferences/TranslatedText";
 import { CalendarCheck2, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -131,9 +135,11 @@ export default function Home() {
               </div>
               <div className="p-4">
                 <h3 className="font-display text-base font-bold text-[#0F172A]">
-                  {destination.name}
+                  <LocalizedCity name={destination.name} />
                 </h3>
-                <p className="text-xs text-[#526074]">{destination.country}</p>
+                <p className="text-xs text-[#526074]">
+                  <LocalizedCountry name={destination.country} />
+                </p>
               </div>
             </Link>
           ))}

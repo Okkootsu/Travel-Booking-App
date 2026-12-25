@@ -21,6 +21,11 @@ import {
   formatUtcTime,
   getFareBadgeClass,
 } from "@/features/flights/types";
+import {
+  localizeCity,
+  localizeRatePlan,
+  localizeRoomName,
+} from "@/features/preferences/catalog";
 import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { ApiError } from "@/lib/api-client";
 import { Check, Info, Loader2, Plane } from "lucide-react";
@@ -32,7 +37,7 @@ import toast from "react-hot-toast";
 function CheckoutPaymentContent() {
   const params = useParams<{ bookingId: string }>();
   const bookingId = params.bookingId;
-  const { currency, t, formatPrice } = usePreferences();
+  const { locale, currency, t, formatPrice } = usePreferences();
 
   const statusLabel = (status: BookingStatus) => {
     switch (status) {
@@ -262,13 +267,17 @@ function CheckoutPaymentContent() {
               <p className="text-xs text-[#0F172A]">
                 <span className="text-[#526074]">{t("checkout.room")}:</span>{" "}
                 <span className="font-semibold">
-                  {booking.hotelDetail.roomTypeName}
+                  {localizeRoomName(booking.hotelDetail.roomTypeName, locale)}
                 </span>
               </p>
               <p className="text-xs text-[#0F172A]">
                 <span className="text-[#526074]">{t("checkout.ratePlan")}:</span>{" "}
                 <span className="font-semibold">
-                  {booking.hotelDetail.ratePlanName}
+                  {localizeRatePlan(
+                    null,
+                    booking.hotelDetail.ratePlanName,
+                    locale,
+                  )}
                 </span>
               </p>
             </div>
@@ -403,9 +412,9 @@ function CheckoutPaymentContent() {
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-display text-base font-bold text-[#0F172A] tabular-nums">
-                    {booking.flightDetail.originCityName} (
+                    {localizeCity(booking.flightDetail.originCityName, locale)} (
                     {booking.flightDetail.originAirportCode}) —{" "}
-                    {booking.flightDetail.destinationCityName} (
+                    {localizeCity(booking.flightDetail.destinationCityName, locale)} (
                     {booking.flightDetail.destinationAirportCode})
                   </p>
                   <span
@@ -465,7 +474,7 @@ function CheckoutPaymentContent() {
                           : t("flights.inbound")}
                       </span>
                       <span className="tabular-nums">
-                        {formatUtcDateShort(first.departureAtUtc)} UTC
+                        {formatUtcDateShort(first.departureAtUtc, locale)} UTC
                       </span>
                     </div>
                     <p className="flex items-center gap-1.5 font-semibold text-[#0F172A] tabular-nums">
@@ -481,7 +490,7 @@ function CheckoutPaymentContent() {
                     </p>
                     <p className="text-[#526074] tabular-nums">
                       {first.marketingAirlineName} •{" "}
-                      {formatDuration(itinerary.totalDurationMinutes)} •{" "}
+                      {formatDuration(itinerary.totalDurationMinutes, locale)} •{" "}
                       {itinerary.stopsCount === 0
                         ? t("flights.direct")
                         : t("flights.stopVia", {

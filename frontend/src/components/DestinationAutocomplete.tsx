@@ -12,6 +12,10 @@ import {
   HotelSearchItem,
   HotelSortBy,
 } from "@/features/hotels/types";
+import {
+  localizeCity,
+  localizeCountry,
+} from "@/features/preferences/catalog";
 import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { Building2, MapPin, Star, X } from "lucide-react";
 import { ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -79,7 +83,7 @@ export function DestinationAutocomplete({
   checkIn,
   checkOut,
 }: DestinationAutocompleteProps) {
-  const { t } = usePreferences();
+  const { locale, t } = usePreferences();
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const listboxId = `${inputId}-listbox`;
@@ -108,7 +112,7 @@ export function DestinationAutocomplete({
     const destOptions: FlatOption[] = activeResult.destinations.map((dest) => ({
       kind: "destination",
       id: `dest-${dest.id}`,
-      selectValue: dest.name,
+      selectValue: localizeCity(dest.name, locale),
       item: dest,
     }));
 
@@ -120,7 +124,7 @@ export function DestinationAutocomplete({
     }));
 
     return [...destOptions, ...hotelOptions];
-  }, [activeResult, currentKey]);
+  }, [activeResult, currentKey, locale]);
 
   const highlightedIndex =
     isOpen &&
@@ -467,10 +471,16 @@ export function DestinationAutocomplete({
                             </span>
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-sm font-medium text-[#0F172A]">
-                                {renderHighlightedText(dest.name, value)}
+                                {renderHighlightedText(
+                                  localizeCity(dest.name, locale),
+                                  value,
+                                )}
                               </p>
                               <p className="truncate text-xs text-[#526074]">
-                                {renderHighlightedText(dest.country, value)}
+                                {renderHighlightedText(
+                                  localizeCountry(dest.country, locale),
+                                  value,
+                                )}
                               </p>
                             </div>
                             <span className="shrink-0 rounded-full bg-[#F7F8FA] px-2 py-0.5 text-[11px] font-semibold text-[#526074] tabular-nums">
@@ -532,8 +542,9 @@ export function DestinationAutocomplete({
                                 {renderHighlightedText(hotel.name, value)}
                               </p>
                               <p className="truncate text-xs text-[#526074]">
-                                {hotel.city}, {hotel.country} •{" "}
-                                {hotel.starRating}-star
+                                {localizeCity(hotel.city, locale)},{" "}
+                                {localizeCountry(hotel.country, locale)} •{" "}
+                                {t("reviews.starLabel", { star: hotel.starRating })}
                               </p>
                             </div>
                             {hotel.averageRating > 0 && (

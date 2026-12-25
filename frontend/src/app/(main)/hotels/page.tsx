@@ -12,7 +12,7 @@ import {
   parseHotelsSearchParams,
 } from "@/features/hotels/search-params";
 import { HotelSearchItem } from "@/features/hotels/types";
-import { T } from "@/features/preferences/TranslatedText";
+import { LocalizedStaysIn, T } from "@/features/preferences/TranslatedText";
 import { ApiError } from "@/lib/api-client";
 import { PagedResult } from "@/types";
 import Link from "next/link";
@@ -66,10 +66,7 @@ export async function HotelsData({ searchParams }: HotelsPageProps) {
             <div>
               <h1 className="font-display text-xl font-bold text-[#0F172A]">
                 {filters.destination ? (
-                  <T
-                    k="hotels.staysIn"
-                    vars={{ destination: filters.destination }}
-                  />
+                  <LocalizedStaysIn destination={filters.destination} />
                 ) : (
                   <T k="hotels.availableStays" />
                 )}

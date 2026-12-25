@@ -306,7 +306,7 @@ export function FlightSearchBar({
       <div
         className={`grid grid-cols-1 items-stretch divide-y divide-[#E4E8EE] lg:divide-x lg:divide-y-0 ${
           tripType === TripType.RoundTrip
-            ? "lg:grid-cols-[1.2fr_auto_1.2fr_0.95fr_0.95fr_1.2fr_auto]"
+            ? "lg:grid-cols-[1.4fr_auto_1.4fr_0.95fr_0.95fr_1.2fr_auto]"
             : "lg:grid-cols-[1.3fr_auto_1.3fr_1.1fr_1.25fr_auto]"
         }`}
       >

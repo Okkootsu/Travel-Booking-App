@@ -19,7 +19,7 @@ import {
   TripType,
 } from "@/features/flights/types";
 import PaginationControls from "@/features/hotels/components/PaginationControls";
-import { T } from "@/features/preferences/TranslatedText";
+import { LocalizedCity, T } from "@/features/preferences/TranslatedText";
 import { TranslationKey } from "@/features/preferences/translations";
 import { ApiError } from "@/lib/api-client";
 
@@ -150,7 +150,8 @@ async function FlightsData({ searchParams }: FlightsPageProps) {
                   </div>
                   <div className="space-y-0.5">
                     <p className="text-sm font-semibold text-[#0F172A]">
-                      {route.originLabel} — {route.destLabel}
+                      <LocalizedCity name={route.originLabel} /> —{" "}
+                      <LocalizedCity name={route.destLabel} />
                     </p>
                     <p className="text-xs text-[#526074] tabular-nums">
                       <T k="flights.roundTrip" /> • {defaults.departureDate}
