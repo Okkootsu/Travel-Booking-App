@@ -6,6 +6,7 @@ import {
   getDefaultDateRange,
   isValidDateString,
 } from "@/features/hotels/search-params";
+import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { Minus, Plus, Search, Users } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -29,6 +30,7 @@ export function SearchBar({
 }: SearchBarProps) {
   const [activePopover, setActivePopover] = useState<ActivePopover>("none");
   const guestsRef = useRef<HTMLDivElement>(null);
+  const { t } = usePreferences();
 
   useEffect(() => {
     if (activePopover !== "guests") return;
@@ -94,15 +96,15 @@ export function SearchBar({
     const todayUtc = getDefaultDateRange().checkIn;
 
     if (!isValidDateString(checkIn) || !isValidDateString(checkOut)) {
-      return "Please select valid check-in and check-out dates.";
+      return t("hotelSearch.errDates");
     }
 
     if (checkIn < todayUtc) {
-      return "Check-in date cannot be in the past.";
+      return t("hotelSearch.errPastCheckIn");
     }
 
     if (checkOut <= checkIn) {
-      return "Check-out date must be after check-in date.";
+      return t("hotelSearch.errOrder");
     }
 
     const nights = Math.round(
@@ -111,19 +113,19 @@ export function SearchBar({
         86_400_000,
     );
     if (nights > 30) {
-      return "Maximum stay duration is 30 nights.";
+      return t("hotelSearch.errMaxNights");
     }
 
     if (adults < 1 || adults > 20) {
-      return "Adults must be between 1 and 20.";
+      return t("hotelSearch.errAdults");
     }
 
     if (children < 0 || children > 10) {
-      return "Children must be between 0 and 10.";
+      return t("hotelSearch.errChildren");
     }
 
     if (rooms < 1 || rooms > 10) {
-      return "Rooms must be between 1 and 10.";
+      return t("hotelSearch.errRooms");
     }
 
     return null;
@@ -161,9 +163,13 @@ export function SearchBar({
     router.push(`/hotels?${params.toString()}`);
   };
 
-  const guestSummary = `${adults} ${adults === 1 ? "adult" : "adults"}, ${children} ${
-    children === 1 ? "child" : "children"
-  }, ${rooms} ${rooms === 1 ? "room" : "rooms"}`;
+  const guestSummary = `${adults} ${
+    adults === 1 ? t("hotelSearch.adultOne") : t("hotelSearch.adultMany")
+  }, ${children} ${
+    children === 1 ? t("hotelSearch.childOne") : t("hotelSearch.childMany")
+  }, ${rooms} ${
+    rooms === 1 ? t("hotelSearch.roomOne") : t("hotelSearch.roomMany")
+  }`;
 
   return (
     <form
@@ -197,7 +203,7 @@ export function SearchBar({
           <DatePicker
             id="checkin"
             name="checkIn"
-            label="Check-in"
+            label={t("hotelSearch.checkIn")}
             variant="segment"
             value={checkIn}
             minDate={defaultCheckIn || undefined}
@@ -221,7 +227,7 @@ export function SearchBar({
           <DatePicker
             id="checkout"
             name="checkOut"
-            label="Check-out"
+            label={t("hotelSearch.checkOut")}
             variant="segment"
             value={checkOut}
             minDate={
@@ -260,7 +266,7 @@ export function SearchBar({
             <Users className="h-4 w-4 shrink-0 text-[#0B3B59]" />
             <div className="min-w-0 flex-1">
               <span className="block text-[11px] font-semibold text-[#526074]">
-                Guests & rooms
+                {t("hotelSearch.guestsRooms")}
               </span>
               <span className="block truncate text-sm font-medium text-[#0F172A]">
                 {guestSummary}
@@ -273,8 +279,8 @@ export function SearchBar({
               <div className="flex flex-col gap-3.5 text-sm">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="font-semibold text-[#0F172A]">Adults</p>
-                    <p className="text-xs text-[#526074]">Ages 13 or above</p>
+                    <p className="font-semibold text-[#0F172A]">{t("hotelSearch.adults")}</p>
+                    <p className="text-xs text-[#526074]">{t("hotelSearch.adultsHint")}</p>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <button
@@ -301,8 +307,8 @@ export function SearchBar({
 
                 <div className="flex items-center justify-between border-t border-[#E4E8EE] pt-3">
                   <div>
-                    <p className="font-semibold text-[#0F172A]">Children</p>
-                    <p className="text-xs text-[#526074]">Ages 0 to 12</p>
+                    <p className="font-semibold text-[#0F172A]">{t("hotelSearch.children")}</p>
+                    <p className="text-xs text-[#526074]">{t("hotelSearch.childrenHint")}</p>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <button
@@ -329,8 +335,8 @@ export function SearchBar({
 
                 <div className="flex items-center justify-between border-t border-[#E4E8EE] pt-3">
                   <div>
-                    <p className="font-semibold text-[#0F172A]">Rooms</p>
-                    <p className="text-xs text-[#526074]">Separate units</p>
+                    <p className="font-semibold text-[#0F172A]">{t("hotelSearch.rooms")}</p>
+                    <p className="text-xs text-[#526074]">{t("hotelSearch.roomsHint")}</p>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <button
@@ -360,7 +366,7 @@ export function SearchBar({
                   onClick={() => setActivePopover("none")}
                   className="mt-1 rounded-lg bg-[#F7F8FA] py-1.5 text-xs font-semibold text-[#0B3B59] hover:bg-[#E4E8EE]/60 cursor-pointer"
                 >
-                  Done
+                  {t("common.done")}
                 </button>
               </div>
             </div>
@@ -373,7 +379,7 @@ export function SearchBar({
             className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0B3B59] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#082D45] cursor-pointer lg:w-auto"
           >
             <Search className="h-4 w-4" />
-            <span>Search</span>
+            <span>{t("common.search")}</span>
           </button>
         </div>
       </div>

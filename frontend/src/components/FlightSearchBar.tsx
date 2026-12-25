@@ -10,9 +10,9 @@ import {
   CabinClass,
   FlightLocationType,
   TripType,
-  getCabinLabel,
 } from "@/features/flights/types";
 import { isValidDateString } from "@/features/hotels/search-params";
+import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { ArrowLeftRight, Minus, Plus, Search, Users } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -57,6 +57,20 @@ export function FlightSearchBar({
   const router = useRouter();
   const searchParams = useSearchParams();
   const paramsString = searchParams.toString();
+  const { t } = usePreferences();
+
+  const cabinLabel = (cabin: CabinClass) => {
+    switch (cabin) {
+      case CabinClass.PremiumEconomy:
+        return t("flights.cabinPremium");
+      case CabinClass.Business:
+        return t("flights.cabinBusiness");
+      case CabinClass.First:
+        return t("flights.cabinFirst");
+      default:
+        return t("flights.cabinEconomy");
+    }
+  };
 
   const [activePopover, setActivePopover] = useState<ActivePopover>("none");
   const passengersRef = useRef<HTMLDivElement>(null);
@@ -179,13 +193,13 @@ export function FlightSearchBar({
     e.preventDefault();
 
     if (!origin) {
-      toast.error("Select a departure city or airport.");
+      toast.error(t("flights.errOrigin"));
       setActivePopover("origin");
       return;
     }
 
     if (!destination) {
-      toast.error("Select a destination city or airport.");
+      toast.error(t("flights.errDest"));
       setActivePopover("destination");
       return;
     }
@@ -194,24 +208,24 @@ export function FlightSearchBar({
       origin.locationType === destination.locationType &&
       origin.code === destination.code
     ) {
-      toast.error("Origin and destination cannot be the same.");
+      toast.error(t("flights.errSame"));
       return;
     }
 
     if (!isValidDateString(departureDate) || departureDate < minTodayUtc) {
-      toast.error("Select a valid departure date.");
+      toast.error(t("flights.errDep"));
       return;
     }
 
     if (tripType === TripType.RoundTrip) {
       if (!isValidDateString(returnDate) || returnDate < departureDate) {
-        toast.error("Return date cannot be earlier than departure date.");
+        toast.error(t("flights.errRet"));
         return;
       }
     }
 
     if (adults < 1 || totalPassengers > MAX_TOTAL_PASSENGERS || infants > adults) {
-      toast.error("Check passenger counts (max 9 total, infants cannot exceed adults).");
+      toast.error(t("flights.errPax"));
       return;
     }
 
@@ -237,8 +251,10 @@ export function FlightSearchBar({
   };
 
   const passengerSummary = `${totalPassengers} ${
-    totalPassengers === 1 ? "traveler" : "travelers"
-  }, ${getCabinLabel(cabinClass)}`;
+    totalPassengers === 1
+      ? t("flights.travelerOne")
+      : t("flights.travelerMany")
+  }, ${cabinLabel(cabinClass)}`;
 
   return (
     <form
@@ -256,7 +272,7 @@ export function FlightSearchBar({
                 : "text-[#526074] hover:text-[#0F172A]"
             }`}
           >
-            Round-trip
+            {t("flights.roundTrip")}
           </button>
           <button
             type="button"
@@ -267,22 +283,22 @@ export function FlightSearchBar({
                 : "text-[#526074] hover:text-[#0F172A]"
             }`}
           >
-            One-way
+            {t("flights.oneWay")}
           </button>
         </div>
 
         <label className="flex items-center gap-2 text-xs font-medium text-[#526074]">
-          <span>Cabin</span>
+          <span>{t("flights.cabin")}</span>
           <select
-            aria-label="Cabin class"
+            aria-label={t("flights.cabin")}
             value={cabinClass}
             onChange={(e) => setCabinClass(Number(e.target.value) as CabinClass)}
             className="rounded-lg border border-[#E4E8EE] bg-[#F7F8FA] px-2.5 py-1 text-xs font-semibold text-[#0F172A] focus:border-[#0B3B59] focus:bg-white focus:outline-none"
           >
-            <option value={CabinClass.Economy}>Economy</option>
-            <option value={CabinClass.PremiumEconomy}>Premium Economy</option>
-            <option value={CabinClass.Business}>Business</option>
-            <option value={CabinClass.First}>First Class</option>
+            <option value={CabinClass.Economy}>{t("flights.cabinEconomy")}</option>
+            <option value={CabinClass.PremiumEconomy}>{t("flights.cabinPremium")}</option>
+            <option value={CabinClass.Business}>{t("flights.cabinBusiness")}</option>
+            <option value={CabinClass.First}>{t("flights.cabinFirst")}</option>
           </select>
         </label>
       </div>
@@ -290,15 +306,15 @@ export function FlightSearchBar({
       <div
         className={`grid grid-cols-1 items-stretch divide-y divide-[#E4E8EE] lg:divide-x lg:divide-y-0 ${
           tripType === TripType.RoundTrip
-            ? "lg:grid-cols-[1.2fr_auto_1.2fr_0.95fr_0.95fr_1.2fr_auto]"
+            ? "lg:grid-cols-[1.4fr_auto_1.4fr_0.95fr_0.95fr_1.2fr_auto]"
             : "lg:grid-cols-[1.3fr_auto_1.3fr_1.1fr_1.25fr_auto]"
         }`}
       >
         <div className="flex items-center">
           <FlightLocationAutocomplete
             id="flight-origin"
-            label="From"
-            placeholder="City or airport"
+            label={t("flights.from")}
+            placeholder={t("flights.cityOrAirport")}
             icon="origin"
             value={origin}
             onChange={setOrigin}
@@ -325,8 +341,8 @@ export function FlightSearchBar({
         <div className="flex items-center">
           <FlightLocationAutocomplete
             id="flight-destination"
-            label="To"
-            placeholder="City or airport"
+            label={t("flights.to")}
+            placeholder={t("flights.cityOrAirport")}
             icon="destination"
             value={destination}
             onChange={setDestination}
@@ -342,7 +358,7 @@ export function FlightSearchBar({
           <DatePicker
             id="flight-departure"
             name="departureDate"
-            label="Departure"
+            label={t("flights.departure")}
             variant="segment"
             value={departureDate}
             minDate={minTodayUtc}
@@ -372,7 +388,7 @@ export function FlightSearchBar({
             <DatePicker
               id="flight-return"
               name="returnDate"
-              label="Return"
+              label={t("flights.return")}
               variant="segment"
               value={returnDate}
               minDate={departureDate || minTodayUtc}
@@ -404,7 +420,7 @@ export function FlightSearchBar({
             <Users className="h-4 w-4 shrink-0 text-[#0B3B59]" />
             <div className="min-w-0 flex-1">
               <span className="block text-[11px] font-semibold text-[#526074]">
-                Travelers & cabin
+                {t("flights.travelersCabin")}
               </span>
               <span className="block truncate text-sm font-medium text-[#0F172A]">
                 {passengerSummary}
@@ -416,8 +432,8 @@ export function FlightSearchBar({
             <div className="absolute right-0 top-full z-50 mt-3 w-80 rounded-2xl border border-[#E4E8EE] bg-white p-4 shadow-xl shadow-slate-900/10">
               <div className="flex flex-col gap-3.5 text-sm">
                 <PassengerRow
-                  title="Adults"
-                  subtitle="Ages 12 or older"
+                  title={t("flights.paxAdults")}
+                  subtitle={t("flights.adultsHint")}
                   value={adults}
                   disableMinus={adults <= 1}
                   disablePlus={totalPassengers >= MAX_TOTAL_PASSENGERS}
@@ -426,8 +442,8 @@ export function FlightSearchBar({
                 />
                 <div className="border-t border-[#E4E8EE] pt-3">
                   <PassengerRow
-                    title="Children"
-                    subtitle="Ages 2 to 11"
+                    title={t("flights.children")}
+                    subtitle={t("flights.childrenHint")}
                     value={children}
                     disableMinus={children <= 0}
                     disablePlus={totalPassengers >= MAX_TOTAL_PASSENGERS}
@@ -437,8 +453,8 @@ export function FlightSearchBar({
                 </div>
                 <div className="border-t border-[#E4E8EE] pt-3">
                   <PassengerRow
-                    title="Infants"
-                    subtitle="Under 2 (on lap)"
+                    title={t("flights.infants")}
+                    subtitle={t("flights.infantsHint")}
                     value={infants}
                     disableMinus={infants <= 0}
                     disablePlus={
@@ -450,7 +466,7 @@ export function FlightSearchBar({
                 </div>
 
                 <p className="text-[11px] text-[#526074]">
-                  Max 9 travelers per booking. Infants cannot exceed adults.
+                  {t("flights.passengerCapHint")}
                 </p>
 
                 <button
@@ -458,7 +474,7 @@ export function FlightSearchBar({
                   onClick={() => setActivePopover("none")}
                   className="rounded-lg bg-[#F7F8FA] py-1.5 text-xs font-semibold text-[#0B3B59] hover:bg-[#E4E8EE]/60 cursor-pointer"
                 >
-                  Done
+                  {t("common.done")}
                 </button>
               </div>
             </div>
@@ -471,7 +487,7 @@ export function FlightSearchBar({
             className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0B3B59] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#082D45] cursor-pointer lg:w-auto"
           >
             <Search className="h-4 w-4" />
-            <span>Search</span>
+            <span>{t("common.search")}</span>
           </button>
         </div>
       </div>

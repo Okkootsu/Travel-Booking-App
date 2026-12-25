@@ -3,6 +3,7 @@
 import { wishlistApi } from "@/features/account/api";
 import { WishlistItemType } from "@/features/account/types";
 import { useAuth } from "@/features/auth/AuthContext";
+import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { ApiError } from "@/lib/api-client";
 import { Heart } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
@@ -57,6 +58,7 @@ export function WishlistButton({
   className = "",
 }: WishlistButtonProps) {
   const { user, isAuthenticated } = useAuth();
+  const { t } = usePreferences();
   const router = useRouter();
   const pathname = usePathname();
   const targetKey = getTargetKey(itemType, targetId);
@@ -89,7 +91,7 @@ export function WishlistButton({
     e.stopPropagation();
 
     if (!isAuthenticated || !user) {
-      toast("Sign in to save favorites.");
+      toast(t("hotels.wishlistLogin"));
       router.push(`/login?redirect=${encodeURIComponent(pathname || "/")}`);
       return;
     }
@@ -103,16 +105,16 @@ export function WishlistButton({
         await wishlistApi.removeByTarget(itemType, targetId);
         set.delete(targetKey);
         setSavedFlag(false);
-        toast.success("Removed from wishlist.");
+        toast.success(t("hotels.wishlistRemoved"));
       } else {
         await wishlistApi.add({ itemType, targetId });
         set.add(targetKey);
         setSavedFlag(true);
-        toast.success("Saved to wishlist.");
+        toast.success(t("hotels.wishlistAdded"));
       }
     } catch (err) {
       toast.error(
-        err instanceof ApiError ? err.message : "Could not update wishlist.",
+        err instanceof ApiError ? err.message : t("hotels.wishlistError"),
       );
     } finally {
       setBusy(false);
@@ -133,7 +135,7 @@ export function WishlistButton({
         } ${className}`}
       >
         <Heart className={`h-3.5 w-3.5 ${saved ? "fill-rose-500 text-rose-500" : ""}`} />
-        <span>{saved ? "Saved" : "Save"}</span>
+        <span>{saved ? t("hotels.saved") : t("hotels.save")}</span>
       </button>
     );
   }
@@ -143,7 +145,7 @@ export function WishlistButton({
       type="button"
       onClick={handleToggle}
       disabled={busy}
-      aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
+      aria-label={saved ? t("hotels.wishlistRemoved") : t("hotels.save")}
       aria-pressed={saved}
       className={`flex h-8 w-8 items-center justify-center rounded-full bg-white/95 shadow-sm transition-colors hover:bg-white cursor-pointer disabled:opacity-60 ${className}`}
     >

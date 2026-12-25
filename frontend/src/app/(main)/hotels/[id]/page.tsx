@@ -10,6 +10,12 @@ import {
   parseRoomOffersSearchParams,
 } from "@/features/hotels/search-params";
 import { HotelDetails, RoomOffer } from "@/features/hotels/types";
+import {
+  LocalizedAmenity,
+  LocalizedCity,
+  LocalizedCountry,
+  T,
+} from "@/features/preferences/TranslatedText";
 import { ApiError } from "@/lib/api-client";
 import { Check, ChevronRight, Clock, MapPin, Star } from "lucide-react";
 import Link from "next/link";
@@ -77,13 +83,7 @@ async function HotelDetailContent({
   const galleryImages = hotel.images.filter(
     (img) => img.id !== primaryImage?.id,
   );
-  const fullAddress = [
-    hotel.street,
-    hotel.district,
-    hotel.city,
-    hotel.postalCode,
-    hotel.country,
-  ]
+  const localAddressPrefix = [hotel.street, hotel.district]
     .filter(Boolean)
     .join(", ");
 
@@ -91,14 +91,14 @@ async function HotelDetailContent({
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6 lg:px-8">
       <nav className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-[#526074]">
         <Link href="/hotels" className="hover:text-[#0B3B59]">
-          Stays
+          <T k="nav.stays" />
         </Link>
         <ChevronRight className="h-3.5 w-3.5" />
         <Link
           href={`/hotels?destination=${hotel.destinationSlug}`}
           className="hover:text-[#0B3B59]"
         >
-          {hotel.destinationName}
+          <LocalizedCity name={hotel.destinationName} />
         </Link>
         <ChevronRight className="h-3.5 w-3.5" />
         <span className="text-[#0F172A]">{hotel.name}</span>
@@ -118,12 +118,19 @@ async function HotelDetailContent({
           </h1>
           <p className="flex items-center gap-1.5 text-sm text-[#526074]">
             <MapPin className="h-4 w-4 shrink-0 text-[#0B3B59]" />
-            <span>{fullAddress}</span>
+            <span>
+              {localAddressPrefix ? `${localAddressPrefix}, ` : ""}
+              <LocalizedCity name={hotel.city} />
+              {hotel.postalCode ? `, ${hotel.postalCode}` : ""},{" "}
+              <LocalizedCountry name={hotel.country} />
+            </span>
           </p>
           <p className="flex items-center gap-1.5 text-xs text-[#526074] tabular-nums">
             <Clock className="h-3.5 w-3.5" />
             <span>
-              Check-in {hotel.checkInTime} • Check-out {hotel.checkOutTime}
+              <T k="hotels.checkInTime" vars={{ time: hotel.checkInTime }} />
+              {" • "}
+              <T k="hotels.checkOutTime" vars={{ time: hotel.checkOutTime }} />
             </span>
           </p>
         </div>
@@ -136,9 +143,11 @@ async function HotelDetailContent({
           />
           <div className="flex items-center gap-3 rounded-2xl border border-[#E4E8EE] bg-[#F7F8FA] px-4 py-2.5">
             <div className="text-right">
-              <p className="text-xs font-semibold text-[#0F172A]">Guest score</p>
+              <p className="text-xs font-semibold text-[#0F172A]">
+                <T k="hotels.guestScore" />
+              </p>
               <p className="text-xs text-[#526074] tabular-nums">
-                {hotel.reviewCount} reviews
+                <T k="hotels.reviewsCount" vars={{ count: hotel.reviewCount }} />
               </p>
             </div>
             <span className="rounded-xl bg-[#0B3B59] px-3 py-1.5 font-display text-base font-bold text-white tabular-nums">
@@ -162,7 +171,7 @@ async function HotelDetailContent({
             />
           ) : (
             <div className="flex h-[320px] w-full items-center justify-center text-sm text-[#526074]">
-              No image available
+              <T k="hotels.noImage" />
             </div>
           )}
         </div>
@@ -189,7 +198,7 @@ async function HotelDetailContent({
         <div className="flex flex-col gap-8 lg:col-span-2">
           <section className="space-y-2.5">
             <h2 className="font-display text-xl font-bold text-[#0F172A]">
-              About this property
+              <T k="hotels.aboutProperty" />
             </h2>
             <p className="max-w-prose text-sm leading-relaxed text-[#526074]">
               {hotel.description}
@@ -198,7 +207,7 @@ async function HotelDetailContent({
 
           <section className="space-y-3 border-t border-[#E4E8EE] pt-6">
             <h2 className="font-display text-xl font-bold text-[#0F172A]">
-              Property amenities
+              <T k="hotels.propertyAmenities" />
             </h2>
             {hotel.amenities.length > 0 ? (
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -208,18 +217,25 @@ async function HotelDetailContent({
                     className="flex items-center gap-2 rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3 py-2 text-xs font-medium text-[#0F172A]"
                   >
                     <Check className="h-3.5 w-3.5 shrink-0 text-[#0E7C7B]" />
-                    <span>{amenity.name}</span>
+                    <span>
+                      <LocalizedAmenity
+                        code={amenity.code}
+                        fallback={amenity.name}
+                      />
+                    </span>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-[#526074]">No amenities listed.</p>
+              <p className="text-sm text-[#526074]">
+                <T k="hotels.noAmenities" />
+              </p>
             )}
           </section>
 
           <section className="space-y-3 border-t border-[#E4E8EE] pt-6">
             <h2 className="font-display text-xl font-bold text-[#0F172A]">
-              Available rooms & rates
+              <T k="hotels.availableRooms" />
             </h2>
             <RoomOffersSection
               roomTypes={hotel.roomTypes}
@@ -232,7 +248,7 @@ async function HotelDetailContent({
 
           <section className="space-y-4 border-t border-[#E4E8EE] pt-6">
             <h2 className="font-display text-xl font-bold text-[#0F172A]">
-              Guest reviews
+              <T k="hotels.guestReviews" />
             </h2>
             <HotelReviewsSection
               hotelId={hotel.id}
@@ -246,11 +262,14 @@ async function HotelDetailContent({
         <aside className="lg:col-span-1">
           <div className="sticky top-24 space-y-3 rounded-2xl border border-[#E4E8EE] bg-white p-4">
             <h3 className="font-display text-base font-bold text-[#0F172A]">
-              Location
+              <T k="hotels.location" />
             </h3>
             <SimpleMap lat={hotel.latitude} lng={hotel.longitude} />
             <p className="text-xs leading-relaxed text-[#526074]">
-              {fullAddress}
+              {localAddressPrefix ? `${localAddressPrefix}, ` : ""}
+              <LocalizedCity name={hotel.city} />
+              {hotel.postalCode ? `, ${hotel.postalCode}` : ""},{" "}
+              <LocalizedCountry name={hotel.country} />
             </p>
           </div>
         </aside>

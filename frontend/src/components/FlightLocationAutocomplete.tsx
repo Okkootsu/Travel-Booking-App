@@ -6,6 +6,13 @@ import {
   FlightLocationOption,
   FlightLocationType,
 } from "@/features/flights/types";
+import {
+  localizeAirportName,
+  localizeCity,
+  localizeCountry,
+  localizeFlightSublabel,
+} from "@/features/preferences/catalog";
+import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { Building2, Plane, X } from "lucide-react";
 import { ReactNode, useEffect, useId, useRef, useState } from "react";
 
@@ -61,6 +68,7 @@ export function FlightLocationAutocomplete({
   onOpenChange,
   onSelect,
 }: FlightLocationAutocompleteProps) {
+  const { locale, t } = usePreferences();
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const listboxId = `${inputId}-listbox`;
@@ -160,13 +168,14 @@ export function FlightLocationAutocomplete({
   };
 
   const selectOption = (opt: FlightLocationOption) => {
+    const cityLabel = localizeCity(opt.cityName, locale);
     const selected: SelectedFlightLocation = {
       locationType: opt.locationType,
       code: opt.code.toUpperCase(),
       label:
         opt.locationType === FlightLocationType.City
-          ? `${opt.cityName} (${opt.code})`
-          : `${opt.cityName} — ${opt.code}`,
+          ? `${cityLabel} (${opt.code})`
+          : `${cityLabel} — ${opt.code}`,
     };
     setQueryText(selected.label);
     setPrevValueKey(
@@ -326,17 +335,16 @@ export function FlightLocationAutocomplete({
             ) : activeResult?.failed ? (
               <div className="px-3 py-5 text-center text-xs text-[#526074]">
                 <p className="font-semibold text-[#0F172A]">
-                  Airport catalog unavailable right now.
+                  {t("flights.catalogUnavailable")}
                 </p>
-                <p className="mt-1">Try again in a moment.</p>
               </div>
             ) : options.length === 0 ? (
               <div className="px-3 py-5 text-center text-xs text-[#526074]">
                 <p className="font-semibold text-[#0F172A]">
-                  No matching cities or airports
+                  {t("flights.noLocations")}
                 </p>
                 <p className="mt-1">
-                  Search by city name, country, or 3-letter IATA code.
+                  {t("flights.noLocationsHint")}
                 </p>
               </div>
             ) : (
@@ -344,7 +352,7 @@ export function FlightLocationAutocomplete({
                 {cities.length > 0 && (
                   <div>
                     <p className="px-2.5 py-1 text-[11px] font-semibold text-[#526074]">
-                      Cities
+                      {t("flights.cities")}
                     </p>
                     <div className="space-y-0.5">
                       {cities.map((opt) => {
@@ -368,10 +376,14 @@ export function FlightLocationAutocomplete({
                             </span>
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-sm font-medium text-[#0F172A]">
-                                {renderHighlight(opt.cityName, queryText)}
+                                {renderHighlight(
+                                  localizeCity(opt.cityName, locale),
+                                  queryText,
+                                )}
                               </p>
                               <p className="truncate text-xs text-[#526074]">
-                                {opt.sublabel ?? opt.countryName}
+                                {localizeFlightSublabel(opt.sublabel, locale) ??
+                                  localizeCountry(opt.countryName, locale)}
                               </p>
                             </div>
                             <span className="shrink-0 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] px-2 py-0.5 text-[11px] font-bold text-[#0B3B59] tabular-nums">
@@ -393,7 +405,7 @@ export function FlightLocationAutocomplete({
                     }
                   >
                     <p className="px-2.5 py-1 text-[11px] font-semibold text-[#526074]">
-                      Airports
+                      {t("flights.airports")}
                     </p>
                     <div className="space-y-0.5">
                       {airports.map((opt) => {
@@ -417,10 +429,14 @@ export function FlightLocationAutocomplete({
                             </span>
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-sm font-medium text-[#0F172A]">
-                                {renderHighlight(opt.name, queryText)}
+                                {renderHighlight(
+                                  localizeAirportName(opt.name, locale),
+                                  queryText,
+                                )}
                               </p>
                               <p className="truncate text-xs text-[#526074]">
-                                {opt.cityName}, {opt.countryName}
+                                {localizeCity(opt.cityName, locale)},{" "}
+                                {localizeCountry(opt.countryName, locale)}
                               </p>
                             </div>
                             <span className="shrink-0 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] px-2 py-0.5 text-[11px] font-bold text-[#0F172A] tabular-nums">

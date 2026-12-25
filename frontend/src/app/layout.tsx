@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DM_Sans, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/features/auth/AuthContext";
+import { PreferencesProvider } from "@/features/preferences/PreferencesContext";
 import { ClientToaster } from "@/components/ClientToaster";
 
 const dmSans = DM_Sans({
@@ -34,8 +35,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         suppressHydrationWarning
       >
         <AuthProvider>
-          <ClientToaster />
-          {children}
+          <PreferencesProvider>
+            <ClientToaster />
+            {children}
+          </PreferencesProvider>
         </AuthProvider>
       </body>
     </html>

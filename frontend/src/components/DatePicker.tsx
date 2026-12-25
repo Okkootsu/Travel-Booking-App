@@ -6,39 +6,34 @@ import {
   getDefaultDateRange,
   isValidDateString,
 } from "@/features/hotels/search-params";
+import { SupportedLocale } from "@/features/preferences/currency";
+import { usePreferences } from "@/features/preferences/PreferencesContext";
 
-const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-] as const;
+const MONTH_NAMES: Record<SupportedLocale, readonly string[]> = {
+  en: [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+  ],
+  tr: [
+    "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+    "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
+  ],
+};
 
-const MONTH_SHORT = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const;
+const MONTH_SHORT: Record<SupportedLocale, readonly string[]> = {
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  tr: ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"],
+};
 
-const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
-const WEEKDAY_HEADER = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] as const;
+const WEEKDAY_SHORT: Record<SupportedLocale, readonly string[]> = {
+  en: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+  tr: ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"],
+};
+
+const WEEKDAY_HEADER: Record<SupportedLocale, readonly string[]> = {
+  en: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
+  tr: ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"],
+};
 
 interface DateParts {
   year: number;
@@ -113,15 +108,20 @@ export function addUtcDays(dateStr: string, days: number): string {
 function formatDisplayDate(
   value: string,
   variant: "segment" | "compact",
+  locale: SupportedLocale,
 ): string | null {
   const parts = parseDateParts(value);
   if (!parts) return null;
-  const monthLabel = MONTH_SHORT[parts.month];
+  const monthLabel = MONTH_SHORT[locale][parts.month];
   if (variant === "compact") {
-    return `${monthLabel} ${parts.day}, ${parts.year}`;
+    return locale === "tr"
+      ? `${parts.day} ${monthLabel} ${parts.year}`
+      : `${monthLabel} ${parts.day}, ${parts.year}`;
   }
-  const weekday = WEEKDAY_SHORT[getMondayFirstWeekday(parts.year, parts.month, parts.day)];
-  return `${weekday}, ${monthLabel} ${parts.day}`;
+  const weekday = WEEKDAY_SHORT[locale][getMondayFirstWeekday(parts.year, parts.month, parts.day)];
+  return locale === "tr"
+    ? `${weekday}, ${parts.day} ${monthLabel}`
+    : `${weekday}, ${monthLabel} ${parts.day}`;
 }
 
 export interface DatePickerProps {
@@ -149,12 +149,14 @@ export function DatePicker({
   minDate,
   rangeStart,
   rangeEnd,
-  placeholder = "Select date",
+  placeholder,
   variant = "segment",
   isOpen: controlledOpen,
   onOpenChange,
   align = "left",
 }: DatePickerProps) {
+  const { locale } = usePreferences();
+  const effectivePlaceholder = placeholder ?? (locale === "tr" ? "Tarih seç" : "Select date");
   const generatedId = useId();
   const fieldId = id ?? generatedId;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -263,7 +265,7 @@ export function DatePicker({
 
   const daysInMonth = getDaysInMonth(viewYear, viewMonth);
   const leadingEmptyDays = getMondayFirstWeekday(viewYear, viewMonth, 1);
-  const formattedValue = formatDisplayDate(value, variant);
+  const formattedValue = formatDisplayDate(value, variant, locale);
 
   return (
     <div ref={containerRef} className="relative w-full">
@@ -288,7 +290,7 @@ export function DatePicker({
                 formattedValue ? "text-[#0F172A]" : "text-[#94A3B8]"
               }`}
             >
-              {formattedValue ?? placeholder}
+              {formattedValue ?? effectivePlaceholder}
             </span>
           </div>
         </button>
@@ -317,7 +319,7 @@ export function DatePicker({
                 formattedValue ? "text-[#0F172A]" : "text-[#94A3B8]"
               }`}
             >
-              {formattedValue ?? placeholder}
+              {formattedValue ?? effectivePlaceholder}
             </span>
             <Calendar className="h-3.5 w-3.5 shrink-0 text-[#0B3B59]" />
           </button>
@@ -337,20 +339,20 @@ export function DatePicker({
               type="button"
               onClick={goToPrevMonth}
               disabled={isAtMinMonth}
-              aria-label="Previous month"
+              aria-label={locale === "tr" ? "Önceki ay" : "Previous month"}
               className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E8EE] text-[#0F172A] transition-colors hover:bg-[#F7F8FA] disabled:cursor-not-allowed disabled:opacity-35"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
 
             <span className="font-display text-sm font-bold text-[#0F172A]">
-              {MONTH_NAMES[viewMonth]} {viewYear}
+              {MONTH_NAMES[locale][viewMonth]} {viewYear}
             </span>
 
             <button
               type="button"
               onClick={goToNextMonth}
-              aria-label="Next month"
+              aria-label={locale === "tr" ? "Sonraki ay" : "Next month"}
               className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E8EE] text-[#0F172A] transition-colors hover:bg-[#F7F8FA]"
             >
               <ChevronRight className="h-4 w-4" />
@@ -358,7 +360,7 @@ export function DatePicker({
           </div>
 
           <div className="mb-1.5 grid grid-cols-7 text-center">
-            {WEEKDAY_HEADER.map((weekday) => (
+            {WEEKDAY_HEADER[locale].map((weekday) => (
               <span
                 key={weekday}
                 className="py-1 text-[11px] font-semibold uppercase tracking-wide text-[#526074]"
@@ -414,7 +416,7 @@ export function DatePicker({
                     disabled={isDisabled}
                     onClick={() => handleSelectDay(dateStr)}
                     aria-label={
-                      formatDisplayDate(dateStr, "compact") ?? dateStr
+                      formatDisplayDate(dateStr, "compact", locale) ?? dateStr
                     }
                     aria-pressed={isSelected}
                     className={`mx-auto flex h-9 w-9 items-center justify-center rounded-lg text-xs tabular-nums transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B3B59]/30 ${

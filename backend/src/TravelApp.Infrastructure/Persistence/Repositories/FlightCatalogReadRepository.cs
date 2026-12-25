@@ -20,8 +20,8 @@ public class FlightCatalogReadRepository : IFlightCatalogReadRepository
     {
         var trimmed = search?.Trim();
         var hasSearch = !string.IsNullOrWhiteSpace(trimmed);
-        var pattern = hasSearch ? $"%{trimmed}%" : null;
         var upper = hasSearch ? trimmed!.ToUpperInvariant() : null;
+        var loc = hasSearch ? SearchAliasResolver.ResolveLocationMatch(trimmed!) : null;
 
         var citiesQuery =
             from c in _dbContext.Cities.AsNoTracking()
@@ -38,12 +38,16 @@ public class FlightCatalogReadRepository : IFlightCatalogReadRepository
                 AirportCount = _dbContext.Airports.Count(a => a.CityId == c.Id && a.IsActive)
             };
 
-        if (hasSearch)
+        if (hasSearch && loc is not null)
         {
             citiesQuery = citiesQuery.Where(x =>
-                EF.Functions.ILike(x.Name, pattern!)
+                loc.MatchedCities.Contains(x.Name)
+                || loc.MatchedCountries.Contains(x.CountryName)
+                || EF.Functions.ILike(x.Name, loc.PrimaryPattern)
+                || EF.Functions.ILike(x.Name, loc.FoldedPattern)
                 || (x.IataCode != null && x.IataCode == upper)
-                || EF.Functions.ILike(x.CountryName, pattern!));
+                || EF.Functions.ILike(x.CountryName, loc.PrimaryPattern)
+                || EF.Functions.ILike(x.CountryName, loc.FoldedPattern));
         }
 
         var cityRows = await citiesQuery
@@ -102,13 +106,18 @@ public class FlightCatalogReadRepository : IFlightCatalogReadRepository
                 CountryCode = co.IsoCode
             };
 
-        if (hasSearch)
+        if (hasSearch && loc is not null)
         {
             airportsQuery = airportsQuery.Where(x =>
                 x.IataCode == upper
-                || EF.Functions.ILike(x.Name, pattern!)
-                || EF.Functions.ILike(x.CityName, pattern!)
-                || EF.Functions.ILike(x.CountryName, pattern!));
+                || loc.MatchedCities.Contains(x.CityName)
+                || loc.MatchedCountries.Contains(x.CountryName)
+                || EF.Functions.ILike(x.Name, loc.PrimaryPattern)
+                || EF.Functions.ILike(x.Name, loc.FoldedPattern)
+                || EF.Functions.ILike(x.CityName, loc.PrimaryPattern)
+                || EF.Functions.ILike(x.CityName, loc.FoldedPattern)
+                || EF.Functions.ILike(x.CountryName, loc.PrimaryPattern)
+                || EF.Functions.ILike(x.CountryName, loc.FoldedPattern));
         }
 
         var airportRows = await airportsQuery

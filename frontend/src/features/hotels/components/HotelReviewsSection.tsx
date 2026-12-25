@@ -3,6 +3,7 @@
 import { useAuth } from "@/features/auth/AuthContext";
 import { bookingsApi } from "@/features/bookings/api";
 import { BookingStatus, BookingType } from "@/features/bookings/types";
+import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { reviewsApi } from "@/features/reviews/api";
 import {
   HotelReview,
@@ -57,6 +58,7 @@ export default function HotelReviewsSection({
   initialReviewCount,
 }: HotelReviewsSectionProps) {
   const { isAuthenticated } = useAuth();
+  const { t } = usePreferences();
   const [summary, setSummary] = useState<HotelReviewsSummary | null>(null);
   const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
@@ -139,7 +141,7 @@ export default function HotelReviewsSection({
         title: title.trim(),
         comment: comment.trim(),
       });
-      toast.success("Review published.");
+      toast.success(t("reviews.publishedToast"));
       setShowComposer(false);
       setTitle("");
       setComment("");
@@ -148,7 +150,7 @@ export default function HotelReviewsSection({
       setReloadTick((t) => t + 1);
     } catch (err) {
       toast.error(
-        err instanceof ApiError ? err.message : "Could not publish review.",
+        err instanceof ApiError ? err.message : t("common.somethingWentWrong"),
       );
     } finally {
       setSubmitting(false);
@@ -173,12 +175,12 @@ export default function HotelReviewsSection({
         title: editTitle.trim(),
         comment: editComment.trim(),
       });
-      toast.success("Review updated.");
+      toast.success(t("reviews.updatedToast"));
       setEditingReviewId(null);
       setReloadTick((t) => t + 1);
     } catch (err) {
       toast.error(
-        err instanceof ApiError ? err.message : "Could not update review.",
+        err instanceof ApiError ? err.message : t("common.somethingWentWrong"),
       );
     } finally {
       setSubmitting(false);
@@ -188,11 +190,11 @@ export default function HotelReviewsSection({
   const handleDelete = async (id: string) => {
     try {
       await reviewsApi.remove(id);
-      toast.success("Review deleted.");
+      toast.success(t("reviews.deletedToast"));
       setReloadTick((t) => t + 1);
     } catch (err) {
       toast.error(
-        err instanceof ApiError ? err.message : "Could not delete review.",
+        err instanceof ApiError ? err.message : t("common.somethingWentWrong"),
       );
     }
   };
@@ -211,10 +213,13 @@ export default function HotelReviewsSection({
           </span>
           <div>
             <p className="text-sm font-semibold text-[#0F172A]">
-              Verified guest score
+              {t("reviews.verifiedScore")}
             </p>
             <p className="text-xs text-[#526074] tabular-nums">
-              Based on {totalCount} {totalCount === 1 ? "review" : "reviews"}
+              {t("reviews.basedOn", {
+                count: totalCount,
+                unit: totalCount === 1 ? t("reviews.reviewOne") : t("reviews.reviewMany"),
+              })}
             </p>
           </div>
         </div>
@@ -225,7 +230,7 @@ export default function HotelReviewsSection({
             onClick={() => setShowComposer(true)}
             className="rounded-xl bg-[#0B3B59] px-4 py-2 text-xs font-semibold text-white hover:bg-[#082D45] cursor-pointer"
           >
-            Write a review
+            {t("reviews.writeReview")}
           </button>
         )}
       </div>
@@ -242,8 +247,8 @@ export default function HotelReviewsSection({
                 key={row.rating}
                 className="flex items-center gap-2.5 text-xs tabular-nums"
               >
-                <span className="w-10 font-medium text-[#0F172A]">
-                  {row.rating} star
+                <span className="w-12 font-medium text-[#0F172A]">
+                  {t("reviews.starLabel", { star: row.rating })}
                 </span>
                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#E4E8EE]">
                   <div
@@ -267,14 +272,14 @@ export default function HotelReviewsSection({
         >
           <div className="flex items-center justify-between">
             <h3 className="font-display text-sm font-bold text-[#0F172A]">
-              Share your stay experience
+              {t("reviews.shareExperience")}
             </h3>
             <button
               type="button"
               onClick={() => setShowComposer(false)}
               className="text-xs font-medium text-[#526074] hover:text-[#0F172A] cursor-pointer"
             >
-              Cancel
+              {t("common.cancel")}
             </button>
           </div>
           <StarPicker value={rating} onChange={setRating} />
@@ -282,7 +287,7 @@ export default function HotelReviewsSection({
             type="text"
             required
             maxLength={120}
-            placeholder="Headline for your review"
+            placeholder={t("reviews.headlinePlaceholder")}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             className="w-full rounded-xl border border-[#E4E8EE] bg-white px-3.5 py-2 text-sm text-[#0F172A] focus:border-[#0B3B59] focus:outline-none"
@@ -291,7 +296,7 @@ export default function HotelReviewsSection({
             required
             rows={3}
             maxLength={2000}
-            placeholder="What stood out about the rooms, location, or service?"
+            placeholder={t("reviews.commentPlaceholder")}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             className="w-full rounded-xl border border-[#E4E8EE] bg-white px-3.5 py-2 text-sm text-[#0F172A] focus:border-[#0B3B59] focus:outline-none"
@@ -302,13 +307,13 @@ export default function HotelReviewsSection({
             className="inline-flex items-center gap-2 rounded-xl bg-[#0B3B59] px-4 py-2 text-xs font-semibold text-white hover:bg-[#082D45] disabled:opacity-60 cursor-pointer"
           >
             {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            <span>Publish review</span>
+            <span>{t("reviews.publishReview")}</span>
           </button>
         </form>
       )}
 
       {isLoading ? (
-        <p className="text-sm text-[#526074]">Loading reviews...</p>
+        <p className="text-sm text-[#526074]">{t("reviews.loading")}</p>
       ) : summary && summary.reviews.items.length > 0 ? (
         <div className="space-y-3">
           {summary.reviews.items.map((review) =>
@@ -341,14 +346,14 @@ export default function HotelReviewsSection({
                     disabled={submitting}
                     className="rounded-xl bg-[#0B3B59] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#082D45] cursor-pointer"
                   >
-                    Save changes
+                    {t("common.saveChanges")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setEditingReviewId(null)}
                     className="rounded-xl border border-[#E4E8EE] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#526074] cursor-pointer"
                   >
-                    Cancel
+                    {t("common.cancel")}
                   </button>
                 </div>
               </form>
@@ -388,7 +393,7 @@ export default function HotelReviewsSection({
                         className="inline-flex items-center gap-1 text-xs font-medium text-[#0B3B59] hover:underline cursor-pointer"
                       >
                         <Pencil className="h-3 w-3" />
-                        <span>Edit</span>
+                        <span>{t("common.edit")}</span>
                       </button>
                       <button
                         type="button"
@@ -396,7 +401,7 @@ export default function HotelReviewsSection({
                         className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:underline cursor-pointer"
                       >
                         <Trash2 className="h-3 w-3" />
-                        <span>Delete</span>
+                        <span>{t("common.delete")}</span>
                       </button>
                     </div>
                   )}
@@ -416,10 +421,13 @@ export default function HotelReviewsSection({
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 className="rounded-xl border border-[#E4E8EE] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] disabled:opacity-40 cursor-pointer"
               >
-                Previous
+                {t("common.previous")}
               </button>
               <span className="text-xs text-[#526074] tabular-nums">
-                Page {summary.reviews.page} of {summary.reviews.totalPages}
+                {t("common.pageOf", {
+                  page: summary.reviews.page,
+                  total: summary.reviews.totalPages,
+                })}
               </span>
               <button
                 type="button"
@@ -427,14 +435,14 @@ export default function HotelReviewsSection({
                 onClick={() => setPage((p) => p + 1)}
                 className="rounded-xl border border-[#E4E8EE] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] disabled:opacity-40 cursor-pointer"
               >
-                Next
+                {t("common.next")}
               </button>
             </div>
           )}
         </div>
       ) : (
         <div className="rounded-2xl border border-[#E4E8EE] bg-[#F7F8FA] p-5 text-sm text-[#526074]">
-          No written reviews yet. Guests with a confirmed booking at this property can leave the first review.
+          {t("reviews.empty")}
         </div>
       )}
     </div>

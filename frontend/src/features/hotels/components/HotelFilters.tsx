@@ -1,6 +1,12 @@
 "use client";
 
 import StarRating from "@/components/StarRating";
+import {
+  localizeAmenity,
+  resolveAmenityCodeFromInput,
+} from "@/features/preferences/catalog";
+import { convertFromUsd, convertToUsd } from "@/features/preferences/currency";
+import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { SlidersHorizontal, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -10,32 +16,33 @@ import {
   parseNumberList,
 } from "../search-params";
 import { HotelSortBy, PropertyType } from "../types";
+import { TranslationKey } from "@/features/preferences/translations";
 
-const PROPERTY_TYPE_OPTIONS: { value: PropertyType; label: string }[] = [
-  { value: PropertyType.Hotel, label: "Hotel" },
-  { value: PropertyType.Resort, label: "Resort" },
-  { value: PropertyType.Apartment, label: "Apartment" },
-  { value: PropertyType.Villa, label: "Villa" },
-  { value: PropertyType.BoutiqueHotel, label: "Boutique Hotel" },
-  { value: PropertyType.Hostel, label: "Hostel" },
+const PROPERTY_TYPE_OPTIONS: { value: PropertyType; key: TranslationKey }[] = [
+  { value: PropertyType.Hotel, key: "hotels.typeHotel" },
+  { value: PropertyType.Resort, key: "hotels.typeResort" },
+  { value: PropertyType.Apartment, key: "hotels.typeApartment" },
+  { value: PropertyType.Villa, key: "hotels.typeVilla" },
+  { value: PropertyType.BoutiqueHotel, key: "hotels.typeBoutiqueHotel" },
+  { value: PropertyType.Hostel, key: "hotels.typeHostel" },
 ];
 
-const SORT_OPTIONS: { value: HotelSortBy; label: string }[] = [
-  { value: HotelSortBy.Recommended, label: "Recommended" },
-  { value: HotelSortBy.PriceAsc, label: "Price: low to high" },
-  { value: HotelSortBy.PriceDesc, label: "Price: high to low" },
-  { value: HotelSortBy.RatingDesc, label: "Highest rated" },
-  { value: HotelSortBy.ReviewsDesc, label: "Most reviewed" },
-  { value: HotelSortBy.DistanceAsc, label: "Closest to center" },
+const SORT_OPTIONS: { value: HotelSortBy; key: TranslationKey }[] = [
+  { value: HotelSortBy.Recommended, key: "hotels.sortRecommended" },
+  { value: HotelSortBy.PriceAsc, key: "hotels.sortPriceAsc" },
+  { value: HotelSortBy.PriceDesc, key: "hotels.sortPriceDesc" },
+  { value: HotelSortBy.RatingDesc, key: "hotels.sortRatingDesc" },
+  { value: HotelSortBy.ReviewsDesc, key: "hotels.sortReviewsDesc" },
+  { value: HotelSortBy.DistanceAsc, key: "hotels.sortDistanceAsc" },
 ];
 
-const QUICK_AMENITIES: { code: string; label: string }[] = [
-  { code: "free-wifi", label: "Free Wi-Fi" },
-  { code: "swimming-pool", label: "Pool" },
-  { code: "spa-wellness", label: "Spa" },
-  { code: "restaurant", label: "Restaurant" },
-  { code: "free-parking", label: "Free parking" },
-  { code: "beachfront", label: "Beachfront" },
+const QUICK_AMENITIES: { code: string; labelEn: string; labelTr: string }[] = [
+  { code: "free-wifi", labelEn: "Free Wi-Fi", labelTr: "Ücretsiz Wi-Fi" },
+  { code: "swimming-pool", labelEn: "Pool", labelTr: "Havuz" },
+  { code: "spa-wellness", labelEn: "Spa", labelTr: "Spa" },
+  { code: "restaurant", labelEn: "Restaurant", labelTr: "Restoran" },
+  { code: "free-parking", labelEn: "Free parking", labelTr: "Ücretsiz otopark" },
+  { code: "beachfront", labelEn: "Beachfront", labelTr: "Denize sıfır" },
 ];
 
 const FILTER_PARAM_KEYS = [
@@ -53,22 +60,32 @@ export default function HotelFilters() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { locale, currency, t } = usePreferences();
 
   const urlMinPrice = searchParams.get("minPrice") ?? "";
   const urlMaxPrice = searchParams.get("maxPrice") ?? "";
 
-  const [minPriceInput, setMinPriceInput] = useState(urlMinPrice);
-  const [prevUrlMinPrice, setPrevUrlMinPrice] = useState(urlMinPrice);
-  if (urlMinPrice !== prevUrlMinPrice) {
-    setPrevUrlMinPrice(urlMinPrice);
-    setMinPriceInput(urlMinPrice);
+  const displayMinFromUrl = urlMinPrice
+    ? String(Math.round(convertFromUsd(Number(urlMinPrice), currency)))
+    : "";
+  const displayMaxFromUrl = urlMaxPrice
+    ? String(Math.round(convertFromUsd(Number(urlMaxPrice), currency)))
+    : "";
+
+  const minSyncKey = `${urlMinPrice}|${currency}`;
+  const [minPriceInput, setMinPriceInput] = useState(displayMinFromUrl);
+  const [prevMinSyncKey, setPrevMinSyncKey] = useState(minSyncKey);
+  if (minSyncKey !== prevMinSyncKey) {
+    setPrevMinSyncKey(minSyncKey);
+    setMinPriceInput(displayMinFromUrl);
   }
 
-  const [maxPriceInput, setMaxPriceInput] = useState(urlMaxPrice);
-  const [prevUrlMaxPrice, setPrevUrlMaxPrice] = useState(urlMaxPrice);
-  if (urlMaxPrice !== prevUrlMaxPrice) {
-    setPrevUrlMaxPrice(urlMaxPrice);
-    setMaxPriceInput(urlMaxPrice);
+  const maxSyncKey = `${urlMaxPrice}|${currency}`;
+  const [maxPriceInput, setMaxPriceInput] = useState(displayMaxFromUrl);
+  const [prevMaxSyncKey, setPrevMaxSyncKey] = useState(maxSyncKey);
+  if (maxSyncKey !== prevMaxSyncKey) {
+    setPrevMaxSyncKey(maxSyncKey);
+    setMaxPriceInput(displayMaxFromUrl);
   }
 
   const [amenityInput, setAmenityInput] = useState("");
@@ -108,7 +125,7 @@ export default function HotelFilters() {
   useEffect(() => {
     const trimmedMin = minPriceInput.trim();
     const trimmedMax = maxPriceInput.trim();
-    if (trimmedMin === urlMinPrice && trimmedMax === urlMaxPrice) {
+    if (trimmedMin === displayMinFromUrl && trimmedMax === displayMaxFromUrl) {
       return;
     }
 
@@ -116,13 +133,19 @@ export default function HotelFilters() {
       const params = new URLSearchParams(searchParams.toString());
 
       if (trimmedMin !== "" && Number(trimmedMin) >= 0) {
-        params.set("minPrice", trimmedMin);
+        params.set(
+          "minPrice",
+          String(convertToUsd(Number(trimmedMin), currency)),
+        );
       } else {
         params.delete("minPrice");
       }
 
       if (trimmedMax !== "" && Number(trimmedMax) >= 0) {
-        params.set("maxPrice", trimmedMax);
+        params.set(
+          "maxPrice",
+          String(convertToUsd(Number(trimmedMax), currency)),
+        );
       } else {
         params.delete("maxPrice");
       }
@@ -136,8 +159,9 @@ export default function HotelFilters() {
   }, [
     minPriceInput,
     maxPriceInput,
-    urlMinPrice,
-    urlMaxPrice,
+    displayMinFromUrl,
+    displayMaxFromUrl,
+    currency,
     pathname,
     router,
     searchParams,
@@ -170,10 +194,10 @@ export default function HotelFilters() {
   };
 
   const addAmenityCode = () => {
-    const normalized = normalizeAmenityCode(amenityInput);
-    if (!normalized) return;
+    const resolved = resolveAmenityCodeFromInput(amenityInput);
+    if (!resolved) return;
 
-    const next = Array.from(new Set([...selectedAmenityCodes, normalized]));
+    const next = Array.from(new Set([...selectedAmenityCodes, resolved]));
     setAmenityInput("");
 
     pushParams((params) => {
@@ -203,14 +227,14 @@ export default function HotelFilters() {
       <div className="flex items-center justify-between border-b border-[#E4E8EE] pb-3.5">
         <div className="flex items-center gap-2 text-[#0F172A]">
           <SlidersHorizontal className="h-4 w-4 text-[#0B3B59]" />
-          <h2 className="font-display text-base font-bold">Filters</h2>
+          <h2 className="font-display text-base font-bold">{t("hotels.filtersTitle")}</h2>
         </div>
         <button
           type="button"
           onClick={clearFilters}
           className="text-xs font-semibold text-[#0B3B59] hover:underline cursor-pointer"
         >
-          Reset all
+          {t("common.resetAll")}
         </button>
       </div>
 
@@ -219,7 +243,7 @@ export default function HotelFilters() {
           htmlFor="sortBy"
           className="font-display text-sm font-bold text-[#0F172A]"
         >
-          Sort by
+          {t("hotels.sortBy")}
         </label>
         <select
           id="sortBy"
@@ -238,7 +262,7 @@ export default function HotelFilters() {
         >
           {SORT_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
-              {opt.label}
+              {t(opt.key)}
             </option>
           ))}
         </select>
@@ -246,7 +270,7 @@ export default function HotelFilters() {
 
       <div className="flex flex-col gap-2.5 border-t border-[#E4E8EE] pt-4">
         <h3 className="font-display text-sm font-bold text-[#0F172A]">
-          Nightly budget (USD)
+          {t("hotels.nightlyBudget", { currency })}
         </h3>
 
         <div className="grid grid-cols-2 gap-2.5">
@@ -255,14 +279,14 @@ export default function HotelFilters() {
               htmlFor="minPrice"
               className="mb-1 block text-xs text-[#526074]"
             >
-              Min
+              {t("hotels.min")}
             </label>
             <input
               type="number"
               id="minPrice"
               min={0}
               className="w-full rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3 py-1.5 text-sm font-medium text-[#0F172A] tabular-nums focus:border-[#0B3B59] focus:bg-white focus:outline-none"
-              placeholder="50"
+              placeholder={String(Math.round(convertFromUsd(50, currency)))}
               value={minPriceInput}
               onChange={(e) => setMinPriceInput(e.target.value)}
             />
@@ -273,14 +297,14 @@ export default function HotelFilters() {
               htmlFor="maxPrice"
               className="mb-1 block text-xs text-[#526074]"
             >
-              Max
+              {t("hotels.max")}
             </label>
             <input
               type="number"
               id="maxPrice"
               min={0}
               className="w-full rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3 py-1.5 text-sm font-medium text-[#0F172A] tabular-nums focus:border-[#0B3B59] focus:bg-white focus:outline-none"
-              placeholder="500"
+              placeholder={String(Math.round(convertFromUsd(500, currency)))}
               value={maxPriceInput}
               onChange={(e) => setMaxPriceInput(e.target.value)}
             />
@@ -291,11 +315,11 @@ export default function HotelFilters() {
       <div className="flex flex-col gap-2 border-t border-[#E4E8EE] pt-4">
         <div className="flex items-center justify-between">
           <h3 className="font-display text-sm font-bold text-[#0F172A]">
-            Star rating
+            {t("hotels.starRating")}
           </h3>
           {selectedStarRating > 0 && (
             <span className="text-xs font-medium text-[#526074]">
-              {selectedStarRating} {selectedStarRating === 1 ? "star" : "stars"}
+              {t("reviews.starLabel", { star: selectedStarRating })}
             </span>
           )}
         </div>
@@ -314,7 +338,7 @@ export default function HotelFilters() {
 
       <div className="flex flex-col gap-2.5 border-t border-[#E4E8EE] pt-4">
         <h3 className="font-display text-sm font-bold text-[#0F172A]">
-          Property type
+          {t("hotels.propertyType")}
         </h3>
 
         <div className="flex flex-col gap-2">
@@ -336,7 +360,7 @@ export default function HotelFilters() {
                   }
                   className="h-4 w-4 rounded border-[#E4E8EE] accent-[#0B3B59] cursor-pointer"
                 />
-                <span>{typeOption.label}</span>
+                <span>{t(typeOption.key)}</span>
               </label>
             );
           })}
@@ -345,7 +369,7 @@ export default function HotelFilters() {
 
       <div className="flex flex-col gap-3 border-t border-[#E4E8EE] pt-4">
         <h3 className="font-display text-sm font-bold text-[#0F172A]">
-          Amenities
+          {t("hotels.amenities")}
         </h3>
 
         <div className="flex flex-wrap gap-1.5">
@@ -362,7 +386,7 @@ export default function HotelFilters() {
                     : "border-[#E4E8EE] bg-[#F7F8FA] text-[#526074] hover:text-[#0F172A]"
                 }`}
               >
-                {item.label}
+                {locale === "tr" ? item.labelTr : item.labelEn}
               </button>
             );
           })}
@@ -370,7 +394,7 @@ export default function HotelFilters() {
 
         <div className="flex gap-2">
           <input
-            placeholder="e.g. Free Wifi, Balcony"
+            placeholder={t("hotels.amenityPlaceholder")}
             className="min-w-0 flex-1 rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3 py-1.5 text-xs text-[#0F172A] placeholder:text-[#526074]/70 focus:border-[#0B3B59] focus:bg-white focus:outline-none"
             value={amenityInput}
             onChange={(e) => setAmenityInput(e.target.value)}
@@ -386,7 +410,7 @@ export default function HotelFilters() {
             className="rounded-xl border border-[#E4E8EE] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B3B59] hover:bg-[#F7F8FA] cursor-pointer"
             onClick={addAmenityCode}
           >
-            Add
+            {t("common.add")}
           </button>
         </div>
 
@@ -399,7 +423,7 @@ export default function HotelFilters() {
                 className="inline-flex items-center gap-1 rounded-full border border-[#0E7C7B]/30 bg-[#0E7C7B]/10 px-2.5 py-1 text-xs font-medium text-[#0E7C7B] hover:bg-[#0E7C7B]/15 cursor-pointer"
                 onClick={() => removeAmenityCode(code)}
               >
-                <span>{code}</span>
+                <span>{localizeAmenity(code, locale)}</span>
                 <X className="h-3 w-3" />
               </button>
             ))}
@@ -414,10 +438,10 @@ export default function HotelFilters() {
         >
           <div>
             <span className="block font-display text-sm font-bold text-[#0F172A]">
-              Free cancellation only
+              {t("hotels.freeCancellationOnly")}
             </span>
             <span className="text-xs text-[#526074]">
-              Show refundable stays
+              {t("hotels.showRefundable")}
             </span>
           </div>
           <input

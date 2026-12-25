@@ -1,7 +1,7 @@
 "use client";
 
 import { LoginPayload, RegisterPayload, User } from "./types";
-import { createContext, useContext, useSyncExternalStore } from "react";
+import { createContext, useContext, useMemo, useSyncExternalStore } from "react";
 import { AUTH_CHANGE_EVENT, tokenStorage } from "./token-storage";
 import { authApi } from "./api";
 
@@ -17,6 +17,20 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const emptySubscribe = () => () => {};
+const getClientHydrated = () => true;
+const getServerHydrated = () => false;
+
+const login = async (payload: LoginPayload) => {
+  await authApi.login(payload);
+};
+
+const register = async (payload: RegisterPayload) => {
+  await authApi.register(payload);
+};
+
+const logout = () => {
+  authApi.logout();
+};
 
 function subscribeAuthStore(callback: () => void) {
   window.addEventListener(AUTH_CHANGE_EVENT, callback);
@@ -40,29 +54,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => true,
   );
 
-  const login = async (payload: LoginPayload) => {
-    await authApi.login(payload);
-  };
-
-  const register = async (payload: RegisterPayload) => {
-    await authApi.register(payload);
-  };
-
-  const logout = () => {
-    authApi.logout();
-  };
+  const value = useMemo<AuthContextType>(
+    () => ({
+      user,
+      isAuthenticated: !!user,
+      isLoading,
+      login,
+      register,
+      logout,
+    }),
+    [user, isLoading],
+  );
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        isAuthenticated: !!user,
-        isLoading,
-        login,
-        register,
-        logout,
-      }}
-    >
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );
@@ -75,5 +80,21 @@ export function useAuth() {
     throw new Error("useAuth must be used within an AuthProvider");
   }
 
-  return context;
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    getClientHydrated,
+    getServerHydrated,
+  );
+
+  return useMemo<AuthContextType>(() => {
+    if (isHydrated) return context;
+    return {
+      user: null,
+      isAuthenticated: false,
+      isLoading: true,
+      login: context.login,
+      register: context.register,
+      logout: context.logout,
+    };
+  }, [isHydrated, context]);
 }

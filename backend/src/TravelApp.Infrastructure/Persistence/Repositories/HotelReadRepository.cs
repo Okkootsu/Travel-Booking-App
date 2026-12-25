@@ -28,13 +28,18 @@ public class HotelReadRepository : IHotelReadRepository
         {
             var term = filter.Destination.Trim();
             var normalizedSlug = term.ToLowerInvariant();
-            var pattern = $"%{term}%";
+            var loc = SearchAliasResolver.ResolveLocationMatch(term);
 
             query = query.Where(x =>
                 x.Destination.Slug == normalizedSlug
-                || EF.Functions.ILike(x.Destination.Name, pattern)
-                || EF.Functions.ILike(x.Destination.Country, pattern)
-                || EF.Functions.ILike(x.Hotel.Name, pattern));
+                || loc.MatchedCities.Contains(x.Destination.Name)
+                || loc.MatchedCountries.Contains(x.Destination.Country)
+                || EF.Functions.ILike(x.Destination.Name, loc.PrimaryPattern)
+                || EF.Functions.ILike(x.Destination.Name, loc.FoldedPattern)
+                || EF.Functions.ILike(x.Destination.Country, loc.PrimaryPattern)
+                || EF.Functions.ILike(x.Destination.Country, loc.FoldedPattern)
+                || EF.Functions.ILike(x.Hotel.Name, loc.PrimaryPattern)
+                || EF.Functions.ILike(x.Hotel.Name, loc.FoldedPattern));
         }
 
         if (filter.StarRatings is { Length: > 0 })
@@ -69,18 +74,38 @@ public class HotelReadRepository : IHotelReadRepository
                     term.ToLowerInvariant().Split([' ', '-', '_'], StringSplitOptions.RemoveEmptyEntries));
                 var compact = term.ToLowerInvariant().Replace("-", string.Empty).Replace(" ", string.Empty).Replace("_", string.Empty);
                 var namePattern = $"%{term}%";
+                var foldedTerm = SearchAliasResolver.FoldDiacritics(term);
+                var foldedPattern = $"%{foldedTerm}%";
                 var compactPattern = $"%{compact}%";
+                var matchedCodes = SearchAliasResolver.ExpandAmenityCodes(term);
 
                 query = query.Where(x =>
                     _dbContext.HotelAmenities.Any(ha =>
                         ha.HotelId == x.Hotel.Id
                         && _dbContext.Amenities.Any(a =>
                             a.Id == ha.AmenityId
-                            && (a.Code == slug
+                            && (matchedCodes.Contains(a.Code)
+                                || a.Code == slug
                                 || EF.Functions.ILike(a.Code, namePattern)
+                                || EF.Functions.ILike(a.Code, foldedPattern)
                                 || EF.Functions.ILike(a.Name, namePattern)
+                                || EF.Functions.ILike(a.Name, foldedPattern)
                                 || EF.Functions.ILike(a.Code.Replace("-", ""), compactPattern)
-                                || EF.Functions.ILike(a.Name.Replace("-", "").Replace(" ", ""), compactPattern)))));
+                                || EF.Functions.ILike(a.Name.Replace("-", "").Replace(" ", ""), compactPattern))))
+                    || x.Hotel.RoomTypes.Any(r =>
+                        r.IsActive
+                        && _dbContext.RoomTypeAmenities.Any(ra =>
+                            ra.RoomTypeId == r.Id
+                            && _dbContext.Amenities.Any(a =>
+                                a.Id == ra.AmenityId
+                                && (matchedCodes.Contains(a.Code)
+                                    || a.Code == slug
+                                    || EF.Functions.ILike(a.Code, namePattern)
+                                    || EF.Functions.ILike(a.Code, foldedPattern)
+                                    || EF.Functions.ILike(a.Name, namePattern)
+                                    || EF.Functions.ILike(a.Name, foldedPattern)
+                                    || EF.Functions.ILike(a.Code.Replace("-", ""), compactPattern)
+                                    || EF.Functions.ILike(a.Name.Replace("-", "").Replace(" ", ""), compactPattern))))));
             }
         }
 
@@ -286,11 +311,15 @@ public class HotelReadRepository : IHotelReadRepository
 
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var pattern = $"%{search.Trim()}%";
+            var loc = SearchAliasResolver.ResolveLocationMatch(search);
             query = query.Where(d =>
-                EF.Functions.ILike(d.Name, pattern)
-                || EF.Functions.ILike(d.Country, pattern)
-                || EF.Functions.ILike(d.Slug, pattern));
+                loc.MatchedCities.Contains(d.Name)
+                || loc.MatchedCountries.Contains(d.Country)
+                || EF.Functions.ILike(d.Name, loc.PrimaryPattern)
+                || EF.Functions.ILike(d.Name, loc.FoldedPattern)
+                || EF.Functions.ILike(d.Country, loc.PrimaryPattern)
+                || EF.Functions.ILike(d.Country, loc.FoldedPattern)
+                || EF.Functions.ILike(d.Slug, loc.FoldedPattern));
         }
 
         if (featuredOnly.HasValue)

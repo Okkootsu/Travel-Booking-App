@@ -1,5 +1,10 @@
 import { HeroSearchTabs } from "@/components/HeroSearchTabs";
 import { SearchBarSkeleton } from "@/components/Skeleton";
+import {
+  LocalizedCity,
+  LocalizedCountry,
+  T,
+} from "@/features/preferences/TranslatedText";
 import { CalendarCheck2, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -81,11 +86,10 @@ export default function Home() {
         <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl space-y-3 text-left">
             <h1 className="font-display text-4xl font-bold tracking-tight text-white sm:text-5xl">
-              Stays and flights worth booking
+              <T k="home.heroTitle" />
             </h1>
             <p className="text-base text-white/90 sm:text-lg">
-              Compare curated hotels, global flight routes, transparent totals,
-              and flexible cancellation rules in one place.
+              <T k="home.heroSubtitle" />
             </p>
           </div>
 
@@ -101,17 +105,17 @@ export default function Home() {
         <div className="flex items-end justify-between gap-4 pb-6">
           <div>
             <h2 className="font-display text-2xl font-bold tracking-tight text-[#0F172A]">
-              Featured destinations
+              <T k="home.featuredTitle" />
             </h2>
             <p className="mt-1 text-sm text-[#526074]">
-              Explore hand-picked neighborhoods and city-center properties.
+              <T k="home.featuredSubtitle" />
             </p>
           </div>
           <Link
             href="/hotels"
             className="text-sm font-semibold text-[#0B3B59] hover:underline whitespace-nowrap"
           >
-            Browse all stays
+            <T k="home.browseAllStays" />
           </Link>
         </div>
 
@@ -131,9 +135,11 @@ export default function Home() {
               </div>
               <div className="p-4">
                 <h3 className="font-display text-base font-bold text-[#0F172A]">
-                  {destination.name}
+                  <LocalizedCity name={destination.name} />
                 </h3>
-                <p className="text-xs text-[#526074]">{destination.country}</p>
+                <p className="text-xs text-[#526074]">
+                  <LocalizedCountry name={destination.country} />
+                </p>
               </div>
             </Link>
           ))}
@@ -150,10 +156,10 @@ export default function Home() {
             </div>
             <div>
               <h3 className="font-display text-sm font-bold text-[#0F172A]">
-                Transparent total pricing
+                <T k="home.prop1Title" />
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-[#526074]">
-                Every offer breaks down nightly rates, taxes, and fees before you reserve.
+                <T k="home.prop1Desc" />
               </p>
             </div>
           </div>
@@ -166,10 +172,10 @@ export default function Home() {
             </div>
             <div>
               <h3 className="font-display text-sm font-bold text-[#0F172A]">
-                Flexible rate plans
+                <T k="home.prop2Title" />
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-[#526074]">
-                Filter directly for free cancellation and compare room-only or breakfast rates.
+                <T k="home.prop2Desc" />
               </p>
             </div>
           </div>
@@ -182,10 +188,10 @@ export default function Home() {
             </div>
             <div>
               <h3 className="font-display text-sm font-bold text-[#0F172A]">
-                Instant simulated checkout
+                <T k="home.prop3Title" />
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-[#526074]">
-                Test confirmed, pending, failed, and refund flows safely in demo mode.
+                <T k="home.prop3Desc" />
               </p>
             </div>
           </div>

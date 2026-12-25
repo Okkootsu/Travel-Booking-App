@@ -1,12 +1,18 @@
 "use client";
 
 import { useAuth } from "@/features/auth/AuthContext";
-import { Building2, Heart, Plane, User as UserIcon } from "lucide-react";
+import {
+  SUPPORTED_CURRENCIES,
+  SupportedCurrency,
+} from "@/features/preferences/currency";
+import { usePreferences } from "@/features/preferences/PreferencesContext";
+import { Building2, Globe, Heart, Plane, User as UserIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 export function Navbar() {
   const { user, isAuthenticated } = useAuth();
+  const { locale, currency, setLocale, setCurrency, t } = usePreferences();
   const pathname = usePathname();
 
   const isStaysActive = pathname.startsWith("/hotels");
@@ -39,7 +45,7 @@ export function Navbar() {
                 }`}
             >
               <Building2 className="h-3.5 w-3.5" />
-              <span>Stays</span>
+              <span>{t("nav.stays")}</span>
             </Link>
 
             <Link
@@ -50,30 +56,71 @@ export function Navbar() {
                 }`}
             >
               <Plane className="h-3.5 w-3.5" />
-              <span>Flights</span>
+              <span>{t("nav.flights")}</span>
             </Link>
           </nav>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-2.5">
           <Link
             href="/hotels"
             className="sm:hidden rounded-lg px-2 py-1.5 text-sm font-medium text-[#526074] hover:text-[#0F172A]"
           >
-            Stays
+            {t("nav.stays")}
           </Link>
           <Link
             href="/flights"
             className="sm:hidden rounded-lg px-2 py-1.5 text-sm font-medium text-[#526074] hover:text-[#0F172A]"
           >
-            Flights
+            {t("nav.flights")}
           </Link>
+
+          <div className="hidden md:flex items-center gap-1.5 rounded-lg border border-[#E4E8EE] bg-[#F7F8FA] px-2 py-1">
+            <Globe className="h-3.5 w-3.5 text-[#526074]" />
+            <div className="flex items-center text-[11px] font-semibold" role="group" aria-label={t("common.language")}>
+              <button
+                type="button"
+                onClick={() => setLocale("en")}
+                className={`cursor-pointer rounded px-1.5 py-0.5 transition-colors ${
+                  locale === "en"
+                    ? "bg-white text-[#0B3B59] shadow-xs"
+                    : "text-[#526074] hover:text-[#0F172A]"
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLocale("tr")}
+                className={`cursor-pointer rounded px-1.5 py-0.5 transition-colors ${
+                  locale === "tr"
+                    ? "bg-white text-[#0B3B59] shadow-xs"
+                    : "text-[#526074] hover:text-[#0F172A]"
+                }`}
+              >
+                TR
+              </button>
+            </div>
+            <span className="h-3.5 w-px bg-[#E4E8EE]" aria-hidden="true" />
+            <select
+              aria-label={t("common.currency")}
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value as SupportedCurrency)}
+              className="cursor-pointer bg-transparent text-[11px] font-semibold text-[#0F172A] focus:outline-none"
+            >
+              {SUPPORTED_CURRENCIES.map((item) => (
+                <option key={item.code} value={item.code}>
+                  {item.code}
+                </option>
+              ))}
+            </select>
+          </div>
 
           {isAuthenticated && user ? (
             <div className="flex items-center gap-2">
               <Link
                 href="/dashboard?tab=wishlist"
-                aria-label="Wishlist"
+                aria-label={t("nav.wishlist")}
                 className="hidden sm:inline-flex items-center justify-center rounded-lg border border-[#E4E8EE] bg-white p-2 text-[#526074] transition-colors hover:bg-[#F7F8FA] hover:text-rose-500"
               >
                 <Heart className="h-4 w-4" />
@@ -85,11 +132,11 @@ export function Navbar() {
                     : "border border-[#E4E8EE] bg-white text-[#0F172A] hover:bg-[#F7F8FA]"
                   }`}
               >
-                My trips
+                {t("nav.myTrips")}
               </Link>
               <Link
                 href="/dashboard?tab=profile"
-                className="hidden md:flex items-center gap-2 rounded-full border border-[#E4E8EE] bg-[#F7F8FA] px-3 py-1.5 text-xs font-medium text-[#526074] hover:text-[#0F172A]"
+                className="hidden lg:flex items-center gap-2 rounded-full border border-[#E4E8EE] bg-[#F7F8FA] px-3 py-1.5 text-xs font-medium text-[#526074] hover:text-[#0F172A]"
               >
                 <UserIcon className="h-3.5 w-3.5 text-[#0B3B59]" />
                 <span className="max-w-[160px] truncate">{user.email}</span>
@@ -101,13 +148,13 @@ export function Navbar() {
                 href="/login"
                 className="rounded-lg px-3 py-1.5 text-sm font-medium text-[#0F172A] hover:bg-[#F7F8FA] transition-colors"
               >
-                Sign in
+                {t("nav.signIn")}
               </Link>
               <Link
                 href="/register"
                 className="rounded-lg bg-[#0B3B59] px-4 py-2 text-sm font-semibold text-white hover:bg-[#082D45] transition-colors"
               >
-                Create account
+                {t("nav.createAccount")}
               </Link>
             </div>
           )}

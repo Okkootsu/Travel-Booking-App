@@ -3,22 +3,25 @@
 import { buildFlightCheckoutUrl } from "@/features/flights/search-params";
 import {
   BaggageType,
+  CabinClass,
+  FlightFareType,
   FlightItinerary,
   FlightOffer,
   FlightSearchCriteria,
   ItineraryDirection,
+  PassengerType,
   formatDayOffset,
   formatDuration,
-  formatMoney,
   formatUtcDateShort,
   formatUtcTime,
-  getCabinLabel,
-  getCancellationSummary,
   getFareBadgeClass,
-  getFareLabel,
   getMinutesBetween,
-  getPassengerTypeLabel,
 } from "@/features/flights/types";
+import {
+  localizeAirportName,
+  localizeCity,
+} from "@/features/preferences/catalog";
+import { usePreferences } from "@/features/preferences/PreferencesContext";
 import {
   Briefcase,
   ChevronDown,
@@ -38,6 +41,61 @@ interface FlightOfferCardProps {
 
 export function FlightOfferCard({ offer, criteria }: FlightOfferCardProps) {
   const [expanded, setExpanded] = useState(false);
+  const { locale, t, formatPrice } = usePreferences();
+
+  const fareLabel = (fareType: FlightFareType) => {
+    switch (fareType) {
+      case FlightFareType.Flex:
+        return t("flights.fareFlex");
+      case FlightFareType.Standard:
+        return t("flights.fareStandard");
+      default:
+        return t("flights.fareBasic");
+    }
+  };
+
+  const cabinLabel = (cabin: CabinClass) => {
+    switch (cabin) {
+      case CabinClass.PremiumEconomy:
+        return t("flights.cabinPremium");
+      case CabinClass.Business:
+        return t("flights.cabinBusiness");
+      case CabinClass.First:
+        return t("flights.cabinFirst");
+      default:
+        return t("flights.cabinEconomy");
+    }
+  };
+
+  const paxLabel = (type: PassengerType, plural = false) => {
+    switch (type) {
+      case PassengerType.Child:
+        return plural ? t("flights.paxChildren") : t("flights.paxChild");
+      case PassengerType.Infant:
+        return plural ? t("flights.paxInfants") : t("flights.paxInfant");
+      default:
+        return plural ? t("flights.paxAdults") : t("flights.paxAdult");
+    }
+  };
+
+  const cancelSummary = () => {
+    const f = offer.fareDetails;
+    if (!f.isRefundable || f.fareType === FlightFareType.Basic) {
+      return t("flights.nonRefundable");
+    }
+    if (
+      f.fareType === FlightFareType.Flex &&
+      f.freeCancellationHoursBeforeDeparture != null
+    ) {
+      return t("flights.cancelFlex", {
+        hours: f.freeCancellationHoursBeforeDeparture,
+        fee: f.refundPenaltyPercentage,
+      });
+    }
+    return t("flights.cancelStandard", {
+      fee: f.refundPenaltyPercentage,
+    });
+  };
 
   const cabinBag = offer.baggageAllowances.find(
     (b) => b.type === BaggageType.Cabin,
@@ -67,7 +125,10 @@ export function FlightOfferCard({ offer, criteria }: FlightOfferCardProps) {
                 <span className="inline-flex items-center gap-1.5">
                   <Briefcase className="h-3.5 w-3.5 text-[#0B3B59]" />
                   <span>
-                    {cabinBag.quantity}×{cabinBag.maxWeightKg ?? 8} kg cabin
+                    {t("flights.cabinBag", {
+                      qty: cabinBag.quantity,
+                      kg: cabinBag.maxWeightKg ?? 8,
+                    })}
                   </span>
                 </span>
               )}
@@ -81,8 +142,11 @@ export function FlightOfferCard({ offer, criteria }: FlightOfferCardProps) {
                 />
                 <span>
                   {checkedBag && checkedBag.quantity > 0
-                    ? `${checkedBag.quantity}×${checkedBag.maxWeightKg ?? 20} kg checked`
-                    : "No checked bag"}
+                    ? t("flights.checkedBag", {
+                        qty: checkedBag.quantity,
+                        kg: checkedBag.maxWeightKg ?? 20,
+                      })
+                    : t("flights.noCheckedBag")}
                 </span>
               </span>
               <span className="inline-flex items-center gap-1.5">
@@ -95,8 +159,8 @@ export function FlightOfferCard({ offer, criteria }: FlightOfferCardProps) {
                 />
                 <span>
                   {offer.fareDetails.isRefundable
-                    ? "Refundable"
-                    : "Non-refundable"}
+                    ? t("flights.refundable")
+                    : t("flights.nonRefundable")}
                 </span>
               </span>
             </div>
@@ -106,7 +170,9 @@ export function FlightOfferCard({ offer, criteria }: FlightOfferCardProps) {
               onClick={() => setExpanded((prev) => !prev)}
               className="inline-flex items-center gap-1 font-semibold text-[#0B3B59] hover:underline cursor-pointer"
             >
-              <span>{expanded ? "Hide details" : "Flight details"}</span>
+              <span>
+                {expanded ? t("flights.hideDetails") : t("flights.showDetails")}
+              </span>
               {expanded ? (
                 <ChevronUp className="h-3.5 w-3.5" />
               ) : (
@@ -123,26 +189,30 @@ export function FlightOfferCard({ offer, criteria }: FlightOfferCardProps) {
                 offer.fareDetails.fareType,
               )}`}
             >
-              {getFareLabel(offer.fareDetails.fareType)} fare
+              {t("flights.fareLabel", { fare: fareLabel(offer.fareDetails.fareType) })}
             </span>
             <p className="text-[11px] text-[#526074]">
-              {getCabinLabel(offer.cabinClass)} • {totalTravelers}{" "}
-              {totalTravelers === 1 ? "traveler" : "travelers"}
+              {cabinLabel(offer.cabinClass)} • {totalTravelers}{" "}
+              {totalTravelers === 1
+                ? t("flights.travelerOne")
+                : t("flights.travelerMany")}
             </p>
           </div>
 
           <div className="flex flex-col items-end gap-2.5">
             <div className="text-right">
               <p className="font-display text-xl font-bold text-[#0F172A] tabular-nums">
-                {formatMoney(offer.totalPrice)}
+                {formatPrice(offer.totalPrice)}
               </p>
-              <p className="text-[11px] text-[#526074]">Taxes & fees included</p>
+              <p className="text-[11px] text-[#526074]">
+                {t("flights.taxesIncluded")}
+              </p>
             </div>
             <Link
               href={checkoutHref}
               className="inline-flex items-center justify-center rounded-xl bg-[#0B3B59] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#082D45] whitespace-nowrap"
             >
-              Select flight
+              {t("flights.selectFlight")}
             </Link>
           </div>
         </div>
@@ -159,14 +229,17 @@ export function FlightOfferCard({ offer, criteria }: FlightOfferCardProps) {
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#0F172A]">
                   <span>
                     {itinerary.direction === ItineraryDirection.Outbound
-                      ? "Outbound itinerary"
-                      : "Return itinerary"}
+                      ? t("flights.outboundItinerary")
+                      : t("flights.returnItinerary")}
                   </span>
                   <span className="text-[#526074] tabular-nums">
-                    Total {formatDuration(itinerary.totalDurationMinutes)} •{" "}
+                    {t("checkout.total")} {formatDuration(itinerary.totalDurationMinutes, locale)} •{" "}
                     {itinerary.stopsCount === 0
-                      ? "Direct"
-                      : `${itinerary.stopsCount} stop`}
+                      ? t("flights.direct")
+                      : t("flights.stopVia", {
+                          count: itinerary.stopsCount,
+                          code: itinerary.segments[0].destinationAirportCode,
+                        })}
                   </span>
                 </div>
 
@@ -181,9 +254,11 @@ export function FlightOfferCard({ offer, criteria }: FlightOfferCardProps) {
                       <div key={seg.segmentOrder} className="space-y-2.5">
                         {prev && (
                           <div className="rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] px-3 py-1.5 text-[11px] font-medium text-[#526074] tabular-nums">
-                            Connection in {prev.destinationCityName} (
-                            {prev.destinationAirportCode}) —{" "}
-                            {formatDuration(layoverMinutes)} layover
+                            {t("flights.connectionIn", {
+                              city: localizeCity(prev.destinationCityName, locale),
+                              code: prev.destinationAirportCode,
+                              duration: formatDuration(layoverMinutes, locale),
+                            })}
                           </div>
                         )}
                         <div className="flex flex-col gap-1.5 text-xs sm:flex-row sm:items-center sm:justify-between">
@@ -194,12 +269,12 @@ export function FlightOfferCard({ offer, criteria }: FlightOfferCardProps) {
                               {formatUtcTime(seg.arrivalAtUtc)}{" "}
                               {seg.destinationAirportCode}{" "}
                               <span className="text-[#526074] font-normal">
-                                ({formatUtcDateShort(seg.departureAtUtc)} UTC)
+                                ({formatUtcDateShort(seg.departureAtUtc, locale)} UTC)
                               </span>
                             </p>
                             <p className="text-[#526074]">
-                              {seg.originAirportName} to{" "}
-                              {seg.destinationAirportName}
+                              {localizeAirportName(seg.originAirportName, locale)} →{" "}
+                              {localizeAirportName(seg.destinationAirportName, locale)}
                             </p>
                           </div>
                           <div className="text-[#526074] sm:text-right">
@@ -207,7 +282,7 @@ export function FlightOfferCard({ offer, criteria }: FlightOfferCardProps) {
                               {seg.marketingAirlineName} • {seg.flightNumber}
                             </p>
                             <p className="tabular-nums">
-                              {formatDuration(seg.durationMinutes)}
+                              {formatDuration(seg.durationMinutes, locale)}
                               {seg.aircraftType ? ` • ${seg.aircraftType}` : ""}
                             </p>
                           </div>
@@ -223,31 +298,44 @@ export function FlightOfferCard({ offer, criteria }: FlightOfferCardProps) {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="rounded-xl border border-[#E4E8EE] bg-white p-4 space-y-2 text-xs">
               <h3 className="font-display text-sm font-bold text-[#0F172A]">
-                Fare conditions & baggage
+                {t("flights.fareConditions")}
               </h3>
-              <p className="text-[#0F172A]">
-                {getCancellationSummary(offer.fareDetails)}
-              </p>
+              <p className="text-[#0F172A]">{cancelSummary()}</p>
               <p className="flex items-center gap-1.5 text-[#526074]">
                 <RefreshCw className="h-3.5 w-3.5" />
                 <span>
-                  Changes:{" "}
+                  {t("flights.changes")}:{" "}
                   {offer.fareDetails.isChangeable
-                    ? "Permitted"
-                    : "Not permitted"}
-                  {" • "}Seat selection:{" "}
+                    ? t("flights.permitted")
+                    : t("flights.notPermitted")}
+                  {" • "}
+                  {t("flights.seatSelection")}:{" "}
                   {offer.fareDetails.seatSelectionIncluded
-                    ? "Included"
-                    : "Paid option"}
+                    ? t("flights.included")
+                    : t("flights.paidOption")}
                 </span>
               </p>
               <div className="border-t border-[#E4E8EE] pt-2 space-y-1 text-[#526074]">
                 {offer.baggageAllowances.map((bag) => (
                   <p key={bag.type}>
                     <span className="font-semibold text-[#0F172A]">
-                      {bag.type === BaggageType.Cabin ? "Cabin:" : "Checked:"}
+                      {bag.type === BaggageType.Cabin
+                        ? t("flights.baggageCabin")
+                        : t("flights.baggageChecked")}
                     </span>{" "}
-                    {bag.description ?? `${bag.quantity} item(s)`}
+                    {bag.type === BaggageType.Cabin
+                      ? bag.quantity > 0
+                        ? t("flights.cabinBag", {
+                            qty: bag.quantity,
+                            kg: bag.maxWeightKg ?? 8,
+                          })
+                        : t("flights.noCheckedBag")
+                      : bag.quantity > 0
+                        ? t("flights.checkedBag", {
+                            qty: bag.quantity,
+                            kg: bag.maxWeightKg ?? 20,
+                          })
+                        : t("flights.noCheckedBag")}
                   </p>
                 ))}
               </div>
@@ -255,7 +343,7 @@ export function FlightOfferCard({ offer, criteria }: FlightOfferCardProps) {
 
             <div className="rounded-xl border border-[#E4E8EE] bg-white p-4 space-y-2 text-xs tabular-nums">
               <h3 className="font-display text-sm font-bold text-[#0F172A]">
-                Price breakdown by traveler
+                {t("flights.priceBreakdown")}
               </h3>
               <div className="space-y-1.5">
                 {offer.passengerBreakdowns.map((item) => (
@@ -265,23 +353,24 @@ export function FlightOfferCard({ offer, criteria }: FlightOfferCardProps) {
                   >
                     <div>
                       <p className="font-semibold text-[#0F172A]">
-                        {getPassengerTypeLabel(item.passengerType, item.count > 1)}{" "}
-                        × {item.count}
+                        {paxLabel(item.passengerType, item.count > 1)} × {item.count}
                       </p>
                       <p className="text-[11px] text-[#526074]">
-                        Base {formatMoney(item.unitBaseFare)} + Taxes{" "}
-                        {formatMoney(item.unitTaxesAndFees)} each
+                        {t("flights.baseTaxesEach", {
+                          base: formatPrice(item.unitBaseFare),
+                          taxes: formatPrice(item.unitTaxesAndFees),
+                        })}
                       </p>
                     </div>
                     <p className="font-semibold text-[#0F172A]">
-                      {formatMoney(item.lineTotal)}
+                      {formatPrice(item.lineTotal)}
                     </p>
                   </div>
                 ))}
               </div>
               <div className="flex justify-between border-t border-[#E4E8EE] pt-2 font-display text-sm font-bold text-[#0F172A]">
-                <span>Total</span>
-                <span>{formatMoney(offer.totalPrice)}</span>
+                <span>{t("checkout.total")}</span>
+                <span>{formatPrice(offer.totalPrice)}</span>
               </div>
             </div>
           </div>
@@ -298,6 +387,7 @@ function ItineraryRow({
   itinerary: FlightItinerary;
   showDirection: boolean;
 }) {
+  const { locale, t } = usePreferences();
   const first = itinerary.segments[0];
   const last = itinerary.segments[itinerary.segments.length - 1];
   const dayOffset = formatDayOffset(first.departureAtUtc, last.arrivalAtUtc);
@@ -313,15 +403,15 @@ function ItineraryRow({
           {showDirection && (
             <p className="text-[11px] font-semibold text-[#0E7C7B]">
               {itinerary.direction === ItineraryDirection.Outbound
-                ? "Outbound"
-                : "Return"}
+                ? t("flights.outbound")
+                : t("flights.inbound")}
             </p>
           )}
           <p className="truncate text-sm font-semibold text-[#0F172A]">
             {first.marketingAirlineName}
           </p>
           <p className="truncate text-[11px] text-[#526074] tabular-nums">
-            {flightNumbers} • {formatUtcDateShort(first.departureAtUtc)}
+            {flightNumbers} • {formatUtcDateShort(first.departureAtUtc, locale)}
           </p>
         </div>
       </div>
@@ -338,7 +428,7 @@ function ItineraryRow({
 
         <div className="flex flex-col items-center gap-1 px-1">
           <span className="text-[11px] font-medium text-[#526074] tabular-nums">
-            {formatDuration(itinerary.totalDurationMinutes)}
+            {formatDuration(itinerary.totalDurationMinutes, locale)}
           </span>
           <div className="relative flex w-full items-center">
             <span className="h-1.5 w-1.5 rounded-full bg-[#0B3B59]" />
@@ -355,8 +445,11 @@ function ItineraryRow({
             }`}
           >
             {itinerary.stopsCount === 0
-              ? "Direct"
-              : `${itinerary.stopsCount} stop via ${first.destinationAirportCode}`}
+              ? t("flights.direct")
+              : t("flights.stopVia", {
+                  count: itinerary.stopsCount,
+                  code: first.destinationAirportCode,
+                })}
           </span>
         </div>
 
