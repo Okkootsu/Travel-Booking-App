@@ -170,7 +170,7 @@ export function SearchBar({
       onSubmit={handleSearch}
       className="w-full max-w-5xl rounded-2xl border border-[#E4E8EE] bg-white p-2 shadow-lg shadow-slate-900/10"
     >
-      <div className="grid grid-cols-1 items-stretch divide-y divide-[#E4E8EE] lg:grid-cols-[1.35fr_1fr_1fr_1.35fr_auto] lg:divide-x lg:divide-y-0">
+      <div className="grid grid-cols-1 items-stretch divide-y divide-[#E4E8EE] lg:grid-cols-[1.70fr_1fr_1fr_1.35fr_auto] lg:divide-x lg:divide-y-0">
         <div className="flex items-center">
           <DestinationAutocomplete
             id="search-destination"

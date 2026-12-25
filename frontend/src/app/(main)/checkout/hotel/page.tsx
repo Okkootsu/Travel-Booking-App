@@ -1,9 +1,12 @@
 "use client";
 
 import { CheckoutHotelSkeleton } from "@/components/Skeleton";
+import { savedPassengersApi, usersApi } from "@/features/account/api";
+import { SavedPassenger } from "@/features/account/types";
 import { useAuth } from "@/features/auth/AuthContext";
 import { bookingsApi } from "@/features/bookings/api";
 import { BookingGuestInput } from "@/features/bookings/types";
+import { getPassengerTypeLabel } from "@/features/flights/types";
 import { hotelsApi } from "@/features/hotels/api";
 import { isValidDateString } from "@/features/hotels/search-params";
 import {
@@ -73,6 +76,7 @@ function CheckoutHotelContent() {
     Number.isInteger(rawChildren) && rawChildren >= 0 ? rawChildren : 0;
   const stayRooms =
     Number.isInteger(rawRooms) && rawRooms >= 1 ? rawRooms : 1;
+  const maxGuests = stayAdults + stayChildren;
 
   const hasRequiredParams = Boolean(
     hotelId &&
@@ -103,8 +107,65 @@ function CheckoutHotelContent() {
   const [guests, setGuests] = useState<BookingGuestInput[]>([
     { firstName: "", lastName: "", email: null, isPrimary: true },
   ]);
+  const [savedTravelers, setSavedTravelers] = useState<SavedPassenger[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+
+    (async () => {
+      const [travelersResult, profileResult] = await Promise.allSettled([
+        savedPassengersApi.getMine(),
+        usersApi.getProfile(),
+      ]);
+
+      if (cancelled) return;
+
+      if (travelersResult.status === "fulfilled") {
+        const list = travelersResult.value;
+        setSavedTravelers(list);
+
+        const defaultTraveler = list.find((p) => p.isDefault);
+        if (defaultTraveler) {
+          setGuests((prev) => {
+            if (
+              prev.length === 0 ||
+              prev[0].firstName.trim() ||
+              prev[0].lastName.trim()
+            ) {
+              return prev;
+            }
+            return prev.map((g, idx) =>
+              idx === 0
+                ? {
+                    ...g,
+                    firstName: defaultTraveler.firstName,
+                    lastName: defaultTraveler.lastName,
+                    email: defaultTraveler.email ?? g.email,
+                  }
+                : g,
+            );
+          });
+        }
+      }
+
+      if (profileResult.status === "fulfilled") {
+        const profile = profileResult.value;
+        if (profile.phoneNumber) {
+          setContactPhone((prev) => prev || profile.phoneNumber || "");
+        }
+        if (profile.email) {
+          setContactEmail((prev) => prev || profile.email);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   useEffect(() => {
     if (!hasRequiredParams) return;
@@ -172,10 +233,14 @@ function CheckoutHotelContent() {
   ]);
 
   const addGuest = () => {
-    setGuests((prev) => [
-      ...prev,
-      { firstName: "", lastName: "", email: null, isPrimary: false },
-    ]);
+    if (guests.length >= maxGuests) return;
+    setGuests((prev) => {
+      if (prev.length >= maxGuests) return prev;
+      return [
+        ...prev,
+        { firstName: "", lastName: "", email: null, isPrimary: false },
+      ];
+    });
   };
 
   const removeGuest = (index: number) => {
@@ -350,14 +415,25 @@ function CheckoutHotelContent() {
           </div>
 
           <div className="flex flex-col gap-3 border-t border-[#E4E8EE] pt-5">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-[#0F172A]">
-                Guests
-              </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display text-lg font-bold text-[#0F172A] tabular-nums">
+                  Guests ({guests.length} / {maxGuests} listed)
+                </h2>
+                <p className="text-xs text-[#526074] tabular-nums">
+                  Up to {maxGuests} {maxGuests === 1 ? "guest" : "guests"} for this stay ({stayAdults}{" "}
+                  {stayAdults === 1 ? "adult" : "adults"}
+                  {stayChildren > 0
+                    ? `, ${stayChildren} ${stayChildren === 1 ? "child" : "children"}`
+                    : ""}
+                  ).
+                </p>
+              </div>
               <button
                 type="button"
+                disabled={guests.length >= maxGuests}
                 onClick={addGuest}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E4E8EE] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B3B59] hover:bg-[#F7F8FA] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E4E8EE] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B3B59] hover:bg-[#F7F8FA] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add guest</span>
@@ -369,20 +445,48 @@ function CheckoutHotelContent() {
                 key={index}
                 className="flex flex-col gap-3 rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] p-4"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-[#526074]">
                     {index === 0 ? "Primary guest" : `Guest ${index + 1}`}
                   </span>
-                  {index > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => removeGuest(index)}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:underline cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      <span>Remove</span>
-                    </button>
-                  )}
+                  <div className="flex flex-wrap items-center gap-3">
+                    {savedTravelers.length > 0 && (
+                      <select
+                        aria-label={`Fill guest ${index + 1} from saved travelers`}
+                        value=""
+                        onChange={(e) => {
+                          const picked = savedTravelers.find(
+                            (st) => st.id === e.target.value,
+                          );
+                          if (!picked) return;
+                          updateGuest(index, {
+                            firstName: picked.firstName,
+                            lastName: picked.lastName,
+                            email: picked.email ?? guest.email,
+                          });
+                        }}
+                        className="rounded-lg border border-[#E4E8EE] bg-white px-2 py-1 text-[11px] font-medium text-[#0B3B59] focus:border-[#0B3B59] focus:outline-none"
+                      >
+                        <option value="">Fill from saved...</option>
+                        {savedTravelers.map((st) => (
+                          <option key={st.id} value={st.id}>
+                            {st.firstName} {st.lastName} (
+                            {getPassengerTypeLabel(st.passengerType)})
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    {index > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => removeGuest(index)}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:underline cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Remove</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -418,6 +522,31 @@ function CheckoutHotelContent() {
                 </div>
               </div>
             ))}
+
+            {guests.length < maxGuests && (
+              <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-900">
+                <div className="flex items-start gap-2">
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
+                  <p className="leading-relaxed">
+                    <span className="font-semibold tabular-nums">
+                      {maxGuests - guests.length} additional{" "}
+                      {maxGuests - guests.length === 1 ? "guest" : "guests"} not
+                      listed.
+                    </span>{" "}
+                    Only the primary guest is required now. Your total covers
+                    all {maxGuests} selected guests — you can add names now or
+                    provide them at check-in.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={addGuest}
+                  className="shrink-0 font-semibold text-[#0B3B59] hover:underline cursor-pointer"
+                >
+                  Add guest
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col gap-1.5 border-t border-[#E4E8EE] pt-5">

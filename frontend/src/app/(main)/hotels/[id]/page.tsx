@@ -1,6 +1,9 @@
 import SimpleMap from "@/components/SimpleMap";
 import { HotelDetailSkeleton } from "@/components/Skeleton";
+import { WishlistButton } from "@/components/WishlistButton";
+import { WishlistItemType } from "@/features/account/types";
 import { hotelsApi } from "@/features/hotels/api";
+import HotelReviewsSection from "@/features/hotels/components/HotelReviewsSection";
 import RoomOffersSection from "@/features/hotels/components/RoomOffersSection";
 import {
   getDefaultDateRange,
@@ -125,16 +128,23 @@ async function HotelDetailContent({
           </p>
         </div>
 
-        <div className="flex items-center gap-3 self-start rounded-2xl border border-[#E4E8EE] bg-[#F7F8FA] px-4 py-2.5 sm:self-auto">
-          <div className="text-right">
-            <p className="text-xs font-semibold text-[#0F172A]">Guest score</p>
-            <p className="text-xs text-[#526074] tabular-nums">
-              {hotel.reviewCount} reviews
-            </p>
+        <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+          <WishlistButton
+            itemType={WishlistItemType.Hotel}
+            targetId={hotel.id}
+            variant="pill"
+          />
+          <div className="flex items-center gap-3 rounded-2xl border border-[#E4E8EE] bg-[#F7F8FA] px-4 py-2.5">
+            <div className="text-right">
+              <p className="text-xs font-semibold text-[#0F172A]">Guest score</p>
+              <p className="text-xs text-[#526074] tabular-nums">
+                {hotel.reviewCount} reviews
+              </p>
+            </div>
+            <span className="rounded-xl bg-[#0B3B59] px-3 py-1.5 font-display text-base font-bold text-white tabular-nums">
+              {hotel.averageRating.toFixed(1)}
+            </span>
           </div>
-          <span className="rounded-xl bg-[#0B3B59] px-3 py-1.5 font-display text-base font-bold text-white tabular-nums">
-            {hotel.averageRating.toFixed(1)}
-          </span>
         </div>
       </header>
 
@@ -220,21 +230,16 @@ async function HotelDetailContent({
             />
           </section>
 
-          <section className="space-y-2 border-t border-[#E4E8EE] pt-6">
+          <section className="space-y-4 border-t border-[#E4E8EE] pt-6">
             <h2 className="font-display text-xl font-bold text-[#0F172A]">
               Guest reviews
             </h2>
-            <div className="rounded-2xl border border-[#E4E8EE] bg-[#F7F8FA] p-5 text-sm text-[#526074]">
-              Rated{" "}
-              <span className="font-bold text-[#0F172A] tabular-nums">
-                {hotel.averageRating.toFixed(1)} / 5.0
-              </span>{" "}
-              across{" "}
-              <span className="font-semibold text-[#0F172A] tabular-nums">
-                {hotel.reviewCount}
-              </span>{" "}
-              verified stays. Detailed written reviews will appear in a future release.
-            </div>
+            <HotelReviewsSection
+              hotelId={hotel.id}
+              hotelName={hotel.name}
+              initialAverageRating={hotel.averageRating}
+              initialReviewCount={hotel.reviewCount}
+            />
           </section>
         </div>
 

@@ -1,3 +1,5 @@
+import { WishlistButton } from "@/components/WishlistButton";
+import { WishlistItemType } from "@/features/account/types";
 import { HotelSearchItem, PropertyType } from "@/features/hotels/types";
 import { MapPin, Star } from "lucide-react";
 import Link from "next/link";
@@ -38,12 +40,16 @@ export default function HotelCard({
     : `/hotels/${hotel.id}`;
 
   return (
-    <Link
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group flex flex-col overflow-hidden rounded-2xl border border-[#E4E8EE] bg-white transition-colors hover:border-[#0B3B59]/45"
-    >
+    <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#E4E8EE] bg-white transition-colors hover:border-[#0B3B59]/45">
+      <div className="absolute left-3 top-3 z-20">
+        <WishlistButton itemType={WishlistItemType.Hotel} targetId={hotel.id} />
+      </div>
+      <Link
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex flex-1 flex-col"
+      >
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F7F8FA]">
         {hotel.hasFreeCancellation && (
           <span className="absolute right-3 top-3 z-10 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#0E7C7B] shadow-sm">
@@ -123,6 +129,7 @@ export default function HotelCard({
           </div>
         </div>
       </div>
-    </Link>
+      </Link>
+    </div>
   );
 }
