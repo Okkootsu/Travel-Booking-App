@@ -2,11 +2,13 @@
 
 import { FlightSearchBar } from "@/components/FlightSearchBar";
 import { SearchBar } from "@/components/SearchBar";
+import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { Building2, Plane } from "lucide-react";
 import { useState } from "react";
 
 export function HeroSearchTabs() {
   const [activeTab, setActiveTab] = useState<"stays" | "flights">("stays");
+  const { t } = usePreferences();
 
   return (
     <div className="flex w-full flex-col gap-3">
@@ -21,7 +23,7 @@ export function HeroSearchTabs() {
           }`}
         >
           <Building2 className="h-4 w-4" />
-          <span>Stays</span>
+          <span>{t("nav.stays")}</span>
         </button>
         <button
           type="button"
@@ -33,7 +35,7 @@ export function HeroSearchTabs() {
           }`}
         >
           <Plane className="h-4 w-4" />
-          <span>Flights</span>
+          <span>{t("nav.flights")}</span>
         </button>
       </div>
 

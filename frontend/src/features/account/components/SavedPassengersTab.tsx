@@ -5,10 +5,8 @@ import {
   SavedPassenger,
   SavedPassengerPayload,
 } from "@/features/account/types";
-import {
-  PassengerType,
-  getPassengerTypeLabel,
-} from "@/features/flights/types";
+import { PassengerType } from "@/features/flights/types";
+import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { ApiError } from "@/lib/api-client";
 import { Loader2, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -26,11 +24,12 @@ const EMPTY_FORM: SavedPassengerPayload = {
 function getAgeValidationError(
   passengerType: PassengerType,
   dateOfBirth: string,
+  t: (k: "pax.ageErrInvalid" | "pax.ageErrFuture" | "pax.ageErrAdult" | "pax.ageErrChild" | "pax.ageErrInfant", vars?: Record<string, string | number>) => string,
 ): string | null {
   if (!dateOfBirth) return null;
 
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateOfBirth);
-  if (!match) return "Enter a valid date of birth.";
+  if (!match) return t("pax.ageErrInvalid");
 
   const dobYear = Number(match[1]);
   const dobMonth = Number(match[2]);
@@ -47,7 +46,7 @@ function getAgeValidationError(
     (dobYear === todayYear &&
       (dobMonth > todayMonth || (dobMonth === todayMonth && dobDay > todayDay)))
   ) {
-    return "Date of birth cannot be in the future.";
+    return t("pax.ageErrFuture");
   }
 
   let age = todayYear - dobYear;
@@ -56,19 +55,20 @@ function getAgeValidationError(
   }
 
   if (passengerType === PassengerType.Adult && age < 12) {
-    return `Selected date of birth is age ${age}. Adults must be 12 or older.`;
+    return t("pax.ageErrAdult", { age });
   }
   if (passengerType === PassengerType.Child && (age < 2 || age > 11)) {
-    return `Selected date of birth is age ${age}. Children must be ages 2 to 11.`;
+    return t("pax.ageErrChild", { age });
   }
   if (passengerType === PassengerType.Infant && age >= 2) {
-    return `Selected date of birth is age ${age}. Infants must be under 2.`;
+    return t("pax.ageErrInfant", { age });
   }
 
   return null;
 }
 
 export default function SavedPassengersTab() {
+  const { t } = usePreferences();
   const [passengers, setPassengers] = useState<SavedPassenger[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -76,7 +76,18 @@ export default function SavedPassengersTab() {
   const [form, setForm] = useState<SavedPassengerPayload>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
-  const ageError = getAgeValidationError(form.passengerType, form.dateOfBirth);
+  const ageError = getAgeValidationError(form.passengerType, form.dateOfBirth, t);
+
+  const paxTypeLabel = (type: PassengerType) => {
+    switch (type) {
+      case PassengerType.Child:
+        return t("flights.paxChild");
+      case PassengerType.Infant:
+        return t("flights.paxInfant");
+      default:
+        return t("flights.paxAdult");
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -89,7 +100,7 @@ export default function SavedPassengersTab() {
           toast.error(
             err instanceof ApiError
               ? err.message
-              : "Unable to load saved travelers.",
+              : t("common.somethingWentWrong"),
           );
         }
       } finally {
@@ -100,7 +111,7 @@ export default function SavedPassengersTab() {
     return () => {
       cancelled = true;
     };
-  }, [reloadTick]);
+  }, [reloadTick, t]);
 
   const openCreate = () => {
     setEditingId(null);
@@ -139,16 +150,16 @@ export default function SavedPassengersTab() {
       };
       if (editingId) {
         await savedPassengersApi.update(editingId, payload);
-        toast.success("Traveler updated.");
+        toast.success(t("pax.updatedToast"));
       } else {
         await savedPassengersApi.create(payload);
-        toast.success("Traveler saved.");
+        toast.success(t("pax.savedToast"));
       }
       setShowForm(false);
       setEditingId(null);
-      setReloadTick((t) => t + 1);
+      setReloadTick((tick) => tick + 1);
     } catch (err) {
-      let message = "Could not save traveler.";
+      let message = t("common.somethingWentWrong");
       if (err instanceof ApiError) {
         if (err.errors) {
           const firstKey = Object.keys(err.errors)[0];
@@ -167,10 +178,10 @@ export default function SavedPassengersTab() {
     try {
       await savedPassengersApi.remove(id);
       setPassengers((prev) => prev.filter((p) => p.id !== id));
-      toast.success("Traveler removed.");
+      toast.success(t("pax.removedToast"));
     } catch (err) {
       toast.error(
-        err instanceof ApiError ? err.message : "Could not delete traveler.",
+        err instanceof ApiError ? err.message : t("common.somethingWentWrong"),
       );
     }
   };
@@ -179,7 +190,7 @@ export default function SavedPassengersTab() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-[#526074]">
-          Save traveler profiles for faster flight checkout. Passport and ID numbers are never stored.
+          {t("pax.intro")}
         </p>
         {!showForm && (
           <button
@@ -188,7 +199,7 @@ export default function SavedPassengersTab() {
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B3B59] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#082D45] cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>Add traveler</span>
+            <span>{t("pax.addTraveler")}</span>
           </button>
         )}
       </div>
@@ -200,14 +211,14 @@ export default function SavedPassengersTab() {
         >
           <div className="flex items-center justify-between">
             <h2 className="font-display text-base font-bold text-[#0F172A]">
-              {editingId ? "Edit traveler" : "Add saved traveler"}
+              {editingId ? t("pax.editTraveler") : t("pax.addSavedTraveler")}
             </h2>
             <button
               type="button"
               onClick={() => setShowForm(false)}
               className="text-xs font-medium text-[#526074] hover:text-[#0F172A] cursor-pointer"
             >
-              Cancel
+              {t("common.cancel")}
             </button>
           </div>
 
@@ -215,7 +226,7 @@ export default function SavedPassengersTab() {
             <input
               type="text"
               required
-              placeholder="First name"
+              placeholder={t("checkout.firstName")}
               value={form.firstName}
               onChange={(e) => setForm({ ...form, firstName: e.target.value })}
               className="rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2 text-sm focus:border-[#0B3B59] focus:bg-white focus:outline-none"
@@ -223,14 +234,14 @@ export default function SavedPassengersTab() {
             <input
               type="text"
               required
-              placeholder="Last name"
+              placeholder={t("checkout.lastName")}
               value={form.lastName}
               onChange={(e) => setForm({ ...form, lastName: e.target.value })}
               className="rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2 text-sm focus:border-[#0B3B59] focus:bg-white focus:outline-none"
             />
             <div className="flex flex-col gap-1">
               <label className="text-[11px] font-semibold text-[#526074]">
-                Traveler type
+                {t("pax.travelerType")}
               </label>
               <select
                 value={form.passengerType}
@@ -242,14 +253,14 @@ export default function SavedPassengersTab() {
                 }
                 className="rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3 py-2 text-sm focus:border-[#0B3B59] focus:bg-white focus:outline-none"
               >
-                <option value={PassengerType.Adult}>Adult (12+)</option>
-                <option value={PassengerType.Child}>Child (2–11)</option>
-                <option value={PassengerType.Infant}>Infant (under 2)</option>
+                <option value={PassengerType.Adult}>{t("flights.paxAdult")} (12+)</option>
+                <option value={PassengerType.Child}>{t("flights.paxChild")} (2–11)</option>
+                <option value={PassengerType.Infant}>{t("flights.paxInfant")} (&lt;2)</option>
               </select>
             </div>
             <div className="flex flex-col gap-1">
               <label className="text-[11px] font-semibold text-[#526074]">
-                Date of birth
+                {t("checkout.dateOfBirth")}
               </label>
               <input
                 type="date"
@@ -271,7 +282,7 @@ export default function SavedPassengersTab() {
             </div>
             <input
               type="email"
-              placeholder="Email (optional)"
+              placeholder={t("checkout.emailOptional")}
               value={form.email ?? ""}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               className="rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2 text-sm sm:col-span-2 focus:border-[#0B3B59] focus:bg-white focus:outline-none"
@@ -287,7 +298,7 @@ export default function SavedPassengersTab() {
               }
               className="h-4 w-4 rounded accent-[#0B3B59]"
             />
-            <span>Set as default traveler</span>
+            <span>{t("pax.setDefault")}</span>
           </label>
 
           <button
@@ -296,7 +307,7 @@ export default function SavedPassengersTab() {
             className="inline-flex items-center gap-2 rounded-xl bg-[#0B3B59] px-4 py-2 text-xs font-semibold text-white hover:bg-[#082D45] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
           >
             {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            <span>{editingId ? "Save changes" : "Save traveler"}</span>
+            <span>{editingId ? t("common.saveChanges") : t("pax.saveTraveler")}</span>
           </button>
         </form>
       )}
@@ -313,7 +324,7 @@ export default function SavedPassengersTab() {
       ) : passengers.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-2xl border border-[#E4E8EE] bg-[#F7F8FA] p-10 text-center text-sm text-[#526074]">
           <Users className="h-6 w-6 text-[#0B3B59]/60" />
-          <p>No saved travelers yet.</p>
+          <p>{t("pax.empty")}</p>
         </div>
       ) : (
         <div className="flex flex-col gap-3">
@@ -328,16 +339,16 @@ export default function SavedPassengersTab() {
                     {p.firstName} {p.lastName}
                   </p>
                   <span className="rounded-full bg-[#F7F8FA] border border-[#E4E8EE] px-2 py-0.5 text-[11px] font-medium text-[#526074]">
-                    {getPassengerTypeLabel(p.passengerType)}
+                    {paxTypeLabel(p.passengerType)}
                   </span>
                   {p.isDefault && (
                     <span className="rounded-full bg-[#0E7C7B]/12 px-2 py-0.5 text-[11px] font-semibold text-[#0E7C7B]">
-                      Default
+                      {t("common.default")}
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-[#526074] tabular-nums">
-                  DOB {p.dateOfBirth}
+                  {p.dateOfBirth}
                   {p.email ? ` • ${p.email}` : ""}
                 </p>
               </div>
@@ -349,7 +360,7 @@ export default function SavedPassengersTab() {
                   className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B3B59] hover:underline cursor-pointer"
                 >
                   <Pencil className="h-3.5 w-3.5" />
-                  <span>Edit</span>
+                  <span>{t("common.edit")}</span>
                 </button>
                 <button
                   type="button"
@@ -357,7 +368,7 @@ export default function SavedPassengersTab() {
                   className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:underline cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  <span>Remove</span>
+                  <span>{t("common.remove")}</span>
                 </button>
               </div>
             </div>

@@ -1,4 +1,4 @@
-import { Compass } from "lucide-react";
+import { T } from "@/features/preferences/TranslatedText";
 import Link from "next/link";
 
 export function Footer() {
@@ -14,19 +14,22 @@ export function Footer() {
             </span>
           </div>
           <p className="text-xs text-[#526074]">
-            Global travel booking platform. Portfolio demo — reservations and payments are simulated.
+            <T k="footer.tagline" />
           </p>
         </div>
 
         <nav className="flex flex-wrap items-center gap-6 text-xs font-medium text-[#526074]">
           <Link href="/hotels" className="hover:text-[#0F172A] transition-colors">
-            Explore stays
+            <T k="footer.exploreStays" />
+          </Link>
+          <Link href="/flights" className="hover:text-[#0F172A] transition-colors">
+            <T k="footer.exploreFlights" />
           </Link>
           <Link href="/dashboard" className="hover:text-[#0F172A] transition-colors">
-            My trips
+            <T k="nav.myTrips" />
           </Link>
           <Link href="/login" className="hover:text-[#0F172A] transition-colors">
-            Sign in
+            <T k="nav.signIn" />
           </Link>
         </nav>
       </div>

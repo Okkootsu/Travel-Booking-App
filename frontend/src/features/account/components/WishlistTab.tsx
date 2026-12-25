@@ -2,6 +2,7 @@
 
 import { wishlistApi } from "@/features/account/api";
 import { WishlistItem, WishlistItemType } from "@/features/account/types";
+import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { ApiError } from "@/lib/api-client";
 import { Heart, MapPin, Star, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -9,6 +10,7 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 
 export default function WishlistTab() {
+  const { t } = usePreferences();
   const [filter, setFilter] = useState<WishlistItemType | null>(null);
   const [items, setItems] = useState<WishlistItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -25,7 +27,7 @@ export default function WishlistTab() {
           toast.error(
             err instanceof ApiError
               ? err.message
-              : "Unable to load wishlist.",
+              : t("common.somethingWentWrong"),
           );
         }
       } finally {
@@ -35,19 +37,19 @@ export default function WishlistTab() {
     return () => {
       cancelled = true;
     };
-  }, [filter]);
+  }, [filter, t]);
 
   const handleRemove = async (id: string) => {
     setRemovingId(id);
     try {
       await wishlistApi.remove(id);
       setItems((prev) => prev.filter((item) => item.id !== id));
-      toast.success("Removed from wishlist.");
+      toast.success(t("wish.removedToast"));
     } catch (err) {
       toast.error(
         err instanceof ApiError
           ? err.message
-          : "Could not remove item.",
+          : t("common.somethingWentWrong"),
       );
     } finally {
       setRemovingId(null);
@@ -58,9 +60,9 @@ export default function WishlistTab() {
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
         {[
-          { label: "All saved", value: null },
-          { label: "Stays", value: WishlistItemType.Hotel },
-          { label: "Destinations", value: WishlistItemType.Destination },
+          { label: t("wish.allSaved"), value: null },
+          { label: t("wish.stays"), value: WishlistItemType.Hotel },
+          { label: t("wish.destinations"), value: WishlistItemType.Destination },
         ].map((tab) => (
           <button
             key={tab.label}
@@ -92,12 +94,12 @@ export default function WishlistTab() {
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#E4E8EE] bg-[#F7F8FA] p-10 text-center text-sm text-[#526074]">
           <Heart className="h-6 w-6 text-[#0B3B59]/60" />
-          <p>No saved stays or destinations yet.</p>
+          <p>{t("wish.empty")}</p>
           <Link
             href="/hotels"
             className="rounded-xl bg-[#0B3B59] px-4 py-2 text-xs font-semibold text-white hover:bg-[#082D45]"
           >
-            Explore stays
+            {t("footer.exploreStays")}
           </Link>
         </div>
       ) : (
@@ -122,7 +124,7 @@ export default function WishlistTab() {
                     />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center text-xs text-[#526074]">
-                      No image
+                      {t("hotels.noImage")}
                     </div>
                   )}
                 </Link>
@@ -132,8 +134,8 @@ export default function WishlistTab() {
                     <div className="min-w-0">
                       <span className="text-[11px] font-semibold text-[#0E7C7B]">
                         {item.itemType === WishlistItemType.Hotel
-                          ? "Saved stay"
-                          : "Saved destination"}
+                          ? t("wish.savedStay")
+                          : t("wish.savedDest")}
                       </span>
                       <Link
                         href={href}
@@ -167,7 +169,7 @@ export default function WishlistTab() {
                       href={href}
                       className="text-xs font-semibold text-[#0B3B59] hover:underline"
                     >
-                      View details
+                      {t("common.viewDetails")}
                     </Link>
                     <button
                       type="button"
@@ -176,7 +178,7 @@ export default function WishlistTab() {
                       className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:underline disabled:opacity-50 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                      <span>Remove</span>
+                      <span>{t("common.remove")}</span>
                     </button>
                   </div>
                 </div>

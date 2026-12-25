@@ -10,6 +10,7 @@ import { flightsApi } from "@/features/flights/api";
 import {
   BaggageType,
   CabinClass,
+  FlightFareType,
   FlightLocationType,
   FlightOffer,
   FlightSearchCriteria,
@@ -17,16 +18,12 @@ import {
   PassengerType,
   TripType,
   formatDuration,
-  formatMoney,
   formatUtcDateShort,
   formatUtcTime,
-  getCabinLabel,
-  getCancellationSummary,
   getFareBadgeClass,
-  getFareLabel,
-  getPassengerTypeLabel,
 } from "@/features/flights/types";
 import { isValidDateString } from "@/features/hotels/search-params";
+import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { ApiError } from "@/lib/api-client";
 import { Ban, Check, Info, Loader2, Plane, ShieldCheck } from "lucide-react";
 import Link from "next/link";
@@ -73,21 +70,75 @@ function buildInitialPassengers(
   return list;
 }
 
-function getAgeHint(type: PassengerType): string {
-  switch (type) {
-    case PassengerType.Child:
-      return "Ages 2–11 on departure";
-    case PassengerType.Infant:
-      return "Under 2 on departure";
-    default:
-      return "Ages 12+ on departure";
-  }
-}
-
 function CheckoutFlightContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useAuth();
+  const { currency, t, formatPrice } = usePreferences();
+
+  const ageHint = (type: PassengerType) => {
+    switch (type) {
+      case PassengerType.Child:
+        return t("checkout.ageChild");
+      case PassengerType.Infant:
+        return t("checkout.ageInfant");
+      default:
+        return t("checkout.ageAdult");
+    }
+  };
+
+  const paxLabel = (type: PassengerType, plural = false) => {
+    switch (type) {
+      case PassengerType.Child:
+        return plural ? t("flights.paxChildren") : t("flights.paxChild");
+      case PassengerType.Infant:
+        return plural ? t("flights.paxInfants") : t("flights.paxInfant");
+      default:
+        return plural ? t("flights.paxAdults") : t("flights.paxAdult");
+    }
+  };
+
+  const cabinLabel = (cabin: CabinClass) => {
+    switch (cabin) {
+      case CabinClass.PremiumEconomy:
+        return t("flights.cabinPremium");
+      case CabinClass.Business:
+        return t("flights.cabinBusiness");
+      case CabinClass.First:
+        return t("flights.cabinFirst");
+      default:
+        return t("flights.cabinEconomy");
+    }
+  };
+
+  const fareLabel = (fareType: FlightFareType) => {
+    switch (fareType) {
+      case FlightFareType.Flex:
+        return t("flights.fareFlex");
+      case FlightFareType.Standard:
+        return t("flights.fareStandard");
+      default:
+        return t("flights.fareBasic");
+    }
+  };
+
+  const cancelSummary = (f: FlightOffer["fareDetails"]) => {
+    if (!f.isRefundable || f.fareType === FlightFareType.Basic) {
+      return t("flights.nonRefundable");
+    }
+    if (
+      f.fareType === FlightFareType.Flex &&
+      f.freeCancellationHoursBeforeDeparture != null
+    ) {
+      return t("flights.cancelFlex", {
+        hours: f.freeCancellationHoursBeforeDeparture,
+        fee: f.refundPenaltyPercentage,
+      });
+    }
+    return t("flights.cancelStandard", {
+      fee: f.refundPenaltyPercentage,
+    });
+  };
 
   const offerId = searchParams.get("offerId") ?? "";
   const tripType = (Number(searchParams.get("tripType") ?? "1") || 1) as TripType;
@@ -301,10 +352,10 @@ function CheckoutFlightContent() {
         })),
       });
 
-      toast.success("Flight reservation created. Continue to demo payment.");
+      toast.success(t("checkout.flightCreatedToast"));
       router.push(`/checkout/payment/${booking.id}`);
     } catch (err) {
-      let message = "Could not create flight reservation.";
+      let message = t("common.somethingWentWrong");
       if (err instanceof ApiError) {
         if (err.errors) {
           const firstKey = Object.keys(err.errors)[0];
@@ -324,12 +375,12 @@ function CheckoutFlightContent() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10">
         <div className="flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
-          <p>Missing flight selection details. Please search and pick a flight first.</p>
+          <p>{t("checkout.missingFlightParams")}</p>
           <Link
             href="/flights"
             className="font-semibold text-[#0B3B59] hover:underline"
           >
-            Browse flights
+            {t("footer.exploreFlights")}
           </Link>
         </div>
       </div>
@@ -344,12 +395,12 @@ function CheckoutFlightContent() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10">
         <div className="flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
-          <p>{loadError ?? "Flight offer could not be verified."}</p>
+          <p>{loadError ?? t("common.somethingWentWrong")}</p>
           <Link
             href="/flights"
             className="font-semibold text-[#0B3B59] hover:underline"
           >
-            Back to flights
+            {t("checkout.backToFlights")}
           </Link>
         </div>
       </div>
@@ -360,11 +411,11 @@ function CheckoutFlightContent() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-[#526074]">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0B3B59] px-3 py-1 text-white">
-          1. Passenger details
+          {t("checkout.stepPassenger")}
         </span>
         <span className="h-px w-6 bg-[#E4E8EE]" />
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E8EE] bg-[#F7F8FA] px-3 py-1">
-          2. Demo payment
+          {t("checkout.stepPayment")}
         </span>
       </div>
 
@@ -375,10 +426,10 @@ function CheckoutFlightContent() {
         >
           <div>
             <h1 className="font-display text-2xl font-bold text-[#0F172A]">
-              Enter passenger details
+              {t("checkout.enterPassengerDetails")}
             </h1>
             <p className="mt-1 text-sm text-[#526074]">
-              Demo booking: passport and national ID numbers are not collected.
+              {t("checkout.passengerSubtitle")}
             </p>
           </div>
 
@@ -394,7 +445,7 @@ function CheckoutFlightContent() {
                 htmlFor="contactEmail"
                 className="text-xs font-semibold text-[#0F172A]"
               >
-                Contact email
+                {t("checkout.contactEmail")}
               </label>
               <input
                 id="contactEmail"
@@ -402,7 +453,7 @@ function CheckoutFlightContent() {
                 required
                 value={contactEmail}
                 onChange={(e) => setContactEmail(e.target.value)}
-                placeholder="you@example.com"
+                placeholder={t("auth.emailPlaceholder")}
                 className="rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0B3B59] focus:bg-white focus:outline-none"
               />
             </div>
@@ -412,7 +463,7 @@ function CheckoutFlightContent() {
                 htmlFor="contactPhone"
                 className="text-xs font-semibold text-[#0F172A]"
               >
-                Phone number
+                {t("checkout.phoneNumber")}
               </label>
               <input
                 id="contactPhone"
@@ -420,7 +471,7 @@ function CheckoutFlightContent() {
                 required
                 value={contactPhone}
                 onChange={(e) => setContactPhone(e.target.value)}
-                placeholder="+1 555 010 2030"
+                placeholder="+90 555 010 2030"
                 className="rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0B3B59] focus:bg-white focus:outline-none"
               />
             </div>
@@ -428,7 +479,7 @@ function CheckoutFlightContent() {
 
           <div className="flex flex-col gap-3 border-t border-[#E4E8EE] pt-5">
             <h2 className="font-display text-lg font-bold text-[#0F172A]">
-              Passengers ({passengers.length})
+              {t("checkout.passengersCount", { count: passengers.length })}
             </h2>
 
             {passengers.map((passenger, index) => (
@@ -439,8 +490,8 @@ function CheckoutFlightContent() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-[#0F172A]">
                     {index === 0
-                      ? `Primary passenger — ${getPassengerTypeLabel(passenger.passengerType)}`
-                      : `Passenger ${index + 1} — ${getPassengerTypeLabel(passenger.passengerType)}`}
+                      ? `${t("checkout.primaryPassenger")} — ${paxLabel(passenger.passengerType)}`
+                      : `${t("checkout.passengerN", { n: index + 1 })} — ${paxLabel(passenger.passengerType)}`}
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
                     {savedTravelers.length > 0 && (
@@ -461,17 +512,17 @@ function CheckoutFlightContent() {
                         }}
                         className="rounded-lg border border-[#E4E8EE] bg-white px-2 py-1 text-[11px] font-medium text-[#0B3B59] focus:border-[#0B3B59] focus:outline-none"
                       >
-                        <option value="">Fill from saved...</option>
+                        <option value="">{t("checkout.fillFromSaved")}</option>
                         {savedTravelers.map((st) => (
                           <option key={st.id} value={st.id}>
                             {st.firstName} {st.lastName} (
-                            {getPassengerTypeLabel(st.passengerType)})
+                            {paxLabel(st.passengerType)})
                           </option>
                         ))}
                       </select>
                     )}
                     <span className="text-[11px] font-medium text-[#526074]">
-                      {getAgeHint(passenger.passengerType)}
+                      {ageHint(passenger.passengerType)}
                     </span>
                   </div>
                 </div>
@@ -480,7 +531,7 @@ function CheckoutFlightContent() {
                   <input
                     type="text"
                     required
-                    placeholder="First name"
+                    placeholder={t("checkout.firstName")}
                     value={passenger.firstName}
                     onChange={(e) =>
                       updatePassenger(index, { firstName: e.target.value })
@@ -490,7 +541,7 @@ function CheckoutFlightContent() {
                   <input
                     type="text"
                     required
-                    placeholder="Last name"
+                    placeholder={t("checkout.lastName")}
                     value={passenger.lastName}
                     onChange={(e) =>
                       updatePassenger(index, { lastName: e.target.value })
@@ -502,7 +553,7 @@ function CheckoutFlightContent() {
                       htmlFor={`dob-${index}`}
                       className="text-[11px] font-semibold text-[#526074]"
                     >
-                      Date of birth
+                      {t("checkout.dateOfBirth")}
                     </label>
                     <input
                       id={`dob-${index}`}
@@ -520,12 +571,12 @@ function CheckoutFlightContent() {
                       htmlFor={`email-${index}`}
                       className="text-[11px] font-semibold text-[#526074]"
                     >
-                      Email (optional)
+                      {t("checkout.emailOptional")}
                     </label>
                     <input
                       id={`email-${index}`}
                       type="email"
-                      placeholder="passenger@example.com"
+                      placeholder={t("auth.emailPlaceholder")}
                       value={passenger.email ?? ""}
                       onChange={(e) =>
                         updatePassenger(index, { email: e.target.value })
@@ -543,14 +594,14 @@ function CheckoutFlightContent() {
               htmlFor="specialRequests"
               className="text-xs font-semibold text-[#0F172A]"
             >
-              Special requests (optional)
+              {t("checkout.specialRequests")}
             </label>
             <textarea
               id="specialRequests"
               rows={2}
               value={specialRequests}
               onChange={(e) => setSpecialRequests(e.target.value)}
-              placeholder="Meal preference, accessibility assistance..."
+              placeholder={t("checkout.flightRequestsPlaceholder")}
               className="rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0B3B59] focus:bg-white focus:outline-none"
             />
           </div>
@@ -561,7 +612,7 @@ function CheckoutFlightContent() {
             className="flex items-center justify-center gap-2 rounded-xl bg-[#0B3B59] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#082D45] disabled:opacity-60 cursor-pointer"
           >
             {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            <span>Continue to payment</span>
+            <span>{t("checkout.continueToPayment")}</span>
           </button>
         </form>
 
@@ -569,10 +620,10 @@ function CheckoutFlightContent() {
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-xs font-semibold text-[#526074]">
-                Flight summary
+                {t("checkout.flightSummary")}
               </p>
               <h2 className="mt-0.5 font-display text-lg font-bold text-[#0F172A] tabular-nums">
-                {offer.itineraries[0].segments[0].originAirportCode} to{" "}
+                {offer.itineraries[0].segments[0].originAirportCode} —{" "}
                 {
                   offer.itineraries[0].segments[
                     offer.itineraries[0].segments.length - 1
@@ -581,9 +632,9 @@ function CheckoutFlightContent() {
               </h2>
               <p className="text-xs text-[#526074]">
                 {offer.tripType === TripType.RoundTrip
-                  ? "Round-trip"
-                  : "One-way"}{" "}
-                • {getCabinLabel(offer.cabinClass)}
+                  ? t("flights.roundTrip")
+                  : t("flights.oneWay")}{" "}
+                • {cabinLabel(offer.cabinClass)}
               </p>
             </div>
             <span
@@ -591,7 +642,7 @@ function CheckoutFlightContent() {
                 offer.fareDetails.fareType,
               )}`}
             >
-              {getFareLabel(offer.fareDetails.fareType)}
+              {fareLabel(offer.fareDetails.fareType)}
             </span>
           </div>
 
@@ -607,8 +658,8 @@ function CheckoutFlightContent() {
                   <div className="flex items-center justify-between text-[11px] font-semibold text-[#526074]">
                     <span>
                       {itinerary.direction === ItineraryDirection.Outbound
-                        ? "Outbound"
-                        : "Return"}
+                        ? t("flights.outbound")
+                        : t("flights.inbound")}
                     </span>
                     <span className="tabular-nums">
                       {formatUtcDateShort(first.departureAtUtc)}
@@ -629,8 +680,11 @@ function CheckoutFlightContent() {
                     {first.marketingAirlineName} •{" "}
                     {formatDuration(itinerary.totalDurationMinutes)} •{" "}
                     {itinerary.stopsCount === 0
-                      ? "Direct"
-                      : `${itinerary.stopsCount} stop`}
+                      ? t("flights.direct")
+                      : t("flights.stopVia", {
+                          count: itinerary.stopsCount,
+                          code: first.destinationAirportCode,
+                        })}
                   </p>
                 </div>
               );
@@ -662,51 +716,59 @@ function CheckoutFlightContent() {
                 className={`flex items-start gap-2 rounded-xl border p-3 text-xs font-medium ${style}`}
               >
                 <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>{getCancellationSummary(offer.fareDetails)}</span>
+                <span>{cancelSummary(offer.fareDetails)}</span>
               </div>
             );
           })()}
 
           <div className="flex flex-col gap-2 border-t border-[#E4E8EE] pt-4 text-xs tabular-nums">
             <p className="font-semibold text-[#0F172A]">
-              Price breakdown by traveler
+              {t("flights.priceBreakdown")}
             </p>
             {offer.passengerBreakdowns.map((row) => (
               <div key={row.passengerType} className="space-y-0.5">
                 <div className="flex justify-between font-medium text-[#0F172A]">
                   <span>
-                    {getPassengerTypeLabel(row.passengerType, row.count > 1)} ×{" "}
-                    {row.count}
+                    {paxLabel(row.passengerType, row.count > 1)} × {row.count}
                   </span>
-                  <span>{formatMoney(row.lineTotal)}</span>
+                  <span>{formatPrice(row.lineTotal)}</span>
                 </div>
                 <p className="text-[11px] text-[#526074]">
-                  Base {formatMoney(row.unitBaseFare)} + Taxes{" "}
-                  {formatMoney(row.unitTaxesAndFees)} each
+                  {t("flights.baseTaxesEach", {
+                    base: formatPrice(row.unitBaseFare),
+                    taxes: formatPrice(row.unitTaxesAndFees),
+                  })}
                 </p>
               </div>
             ))}
 
             <div className="mt-2 flex flex-col gap-1 border-t border-[#E4E8EE] pt-3 text-xs text-[#526074]">
               <div className="flex justify-between">
-                <span>Base fare</span>
-                <span>{formatMoney(offer.baseFare)}</span>
+                <span>{t("checkout.baseFare")}</span>
+                <span>{formatPrice(offer.baseFare)}</span>
               </div>
               <div className="flex justify-between">
-                <span>Taxes & fees</span>
-                <span>{formatMoney(offer.taxesAndFees)}</span>
+                <span>{t("checkout.taxesAndFees")}</span>
+                <span>{formatPrice(offer.taxesAndFees)}</span>
               </div>
             </div>
 
             <div className="mt-1 flex justify-between border-t border-[#E4E8EE] pt-3 font-display text-base font-bold text-[#0F172A]">
-              <span>Total</span>
-              <span>{formatMoney(offer.totalPrice)}</span>
+              <span>{t("checkout.total")}</span>
+              <span>{formatPrice(offer.totalPrice)}</span>
             </div>
+            {currency !== offer.totalPrice.currency && (
+              <p className="text-[11px] text-[#526074] text-right">
+                {t("checkout.originalCharge", {
+                  amount: `${offer.totalPrice.amount.toFixed(2)} ${offer.totalPrice.currency}`,
+                })}
+              </p>
+            )}
           </div>
 
           <p className="flex items-center gap-1.5 text-[11px] text-[#0E7C7B]">
             <Check className="h-3.5 w-3.5 shrink-0" />
-            <span>Live offer verified before booking</span>
+            <span>{t("checkout.liveVerified")}</span>
           </p>
         </aside>
       </div>

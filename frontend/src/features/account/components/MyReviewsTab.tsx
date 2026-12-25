@@ -6,6 +6,7 @@ import {
   BookingStatus,
   BookingType,
 } from "@/features/bookings/types";
+import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { reviewsApi } from "@/features/reviews/api";
 import { MyReview, ReviewStatus } from "@/features/reviews/types";
 import { ApiError } from "@/lib/api-client";
@@ -15,6 +16,7 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 
 export default function MyReviewsTab() {
+  const { t } = usePreferences();
   const [reviews, setReviews] = useState<MyReview[]>([]);
   const [eligibleBookings, setEligibleBookings] = useState<BookingListItem[]>(
     [],
@@ -51,7 +53,7 @@ export default function MyReviewsTab() {
       } catch (err) {
         if (!cancelled) {
           toast.error(
-            err instanceof ApiError ? err.message : "Unable to load reviews.",
+            err instanceof ApiError ? err.message : t("common.somethingWentWrong"),
           );
         }
       } finally {
@@ -62,7 +64,7 @@ export default function MyReviewsTab() {
     return () => {
       cancelled = true;
     };
-  }, [reloadTick]);
+  }, [reloadTick, t]);
 
   const handleSubmitNew = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,15 +77,15 @@ export default function MyReviewsTab() {
         title: title.trim(),
         comment: comment.trim(),
       });
-      toast.success("Review published.");
+      toast.success(t("reviews.publishedToast"));
       setComposingBookingId(null);
       setTitle("");
       setComment("");
       setRating(5);
-      setReloadTick((t) => t + 1);
+      setReloadTick((tick) => tick + 1);
     } catch (err) {
       toast.error(
-        err instanceof ApiError ? err.message : "Could not publish review.",
+        err instanceof ApiError ? err.message : t("common.somethingWentWrong"),
       );
     } finally {
       setSaving(false);
@@ -100,12 +102,12 @@ export default function MyReviewsTab() {
         title: title.trim(),
         comment: comment.trim(),
       });
-      toast.success("Review updated.");
+      toast.success(t("reviews.updatedToast"));
       setEditingId(null);
-      setReloadTick((t) => t + 1);
+      setReloadTick((tick) => tick + 1);
     } catch (err) {
       toast.error(
-        err instanceof ApiError ? err.message : "Could not update review.",
+        err instanceof ApiError ? err.message : t("common.somethingWentWrong"),
       );
     } finally {
       setSaving(false);
@@ -115,11 +117,11 @@ export default function MyReviewsTab() {
   const handleDelete = async (id: string) => {
     try {
       await reviewsApi.remove(id);
-      toast.success("Review deleted.");
-      setReloadTick((t) => t + 1);
+      toast.success(t("reviews.deletedToast"));
+      setReloadTick((tick) => tick + 1);
     } catch (err) {
       toast.error(
-        err instanceof ApiError ? err.message : "Could not delete review.",
+        err instanceof ApiError ? err.message : t("common.somethingWentWrong"),
       );
     }
   };
@@ -142,7 +144,7 @@ export default function MyReviewsTab() {
       {eligibleBookings.length > 0 && (
         <div className="space-y-3 rounded-2xl border border-[#E4E8EE] bg-[#F7F8FA] p-5">
           <h2 className="font-display text-sm font-bold text-[#0F172A]">
-            Confirmed stays ready to review
+            {t("reviews.confirmedReady")}
           </h2>
           <div className="space-y-2.5">
             {eligibleBookings.map((b) => (
@@ -152,10 +154,10 @@ export default function MyReviewsTab() {
               >
                 <div>
                   <p className="font-semibold text-[#0F172A]">
-                    {b.hotelName ?? "Hotel stay"}
+                    {b.hotelName ?? t("dash.stay")}
                   </p>
                   <p className="text-[#526074] tabular-nums">
-                    {b.bookingReference} • {b.checkIn} to {b.checkOut}
+                    {b.bookingReference} • {b.checkIn} — {b.checkOut}
                   </p>
                 </div>
                 <button
@@ -169,7 +171,7 @@ export default function MyReviewsTab() {
                   }}
                   className="rounded-xl bg-[#0B3B59] px-3 py-1.5 font-semibold text-white hover:bg-[#082D45] cursor-pointer"
                 >
-                  Write review
+                  {t("reviews.writeReview")}
                 </button>
               </div>
             ))}
@@ -184,7 +186,7 @@ export default function MyReviewsTab() {
         >
           <div className="flex items-center justify-between">
             <h3 className="font-display text-sm font-bold text-[#0F172A]">
-              {editingId ? "Edit review" : "Write a review"}
+              {editingId ? t("reviews.editReview") : t("reviews.writeReview")}
             </h3>
             <button
               type="button"
@@ -194,7 +196,7 @@ export default function MyReviewsTab() {
               }}
               className="text-xs font-medium text-[#526074] cursor-pointer"
             >
-              Cancel
+              {t("common.cancel")}
             </button>
           </div>
 
@@ -221,7 +223,7 @@ export default function MyReviewsTab() {
             type="text"
             required
             maxLength={120}
-            placeholder="Headline"
+            placeholder={t("reviews.headlinePlaceholder")}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             className="w-full rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2 text-sm focus:border-[#0B3B59] focus:bg-white focus:outline-none"
@@ -230,7 +232,7 @@ export default function MyReviewsTab() {
             required
             rows={3}
             maxLength={2000}
-            placeholder="Share details from your stay..."
+            placeholder={t("reviews.commentPlaceholder")}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             className="w-full rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2 text-sm focus:border-[#0B3B59] focus:bg-white focus:outline-none"
@@ -241,7 +243,7 @@ export default function MyReviewsTab() {
             className="inline-flex items-center gap-2 rounded-xl bg-[#0B3B59] px-4 py-2 text-xs font-semibold text-white hover:bg-[#082D45] disabled:opacity-60 cursor-pointer"
           >
             {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            <span>{editingId ? "Save changes" : "Publish review"}</span>
+            <span>{editingId ? t("common.saveChanges") : t("reviews.publishReview")}</span>
           </button>
         </form>
       )}
@@ -249,7 +251,7 @@ export default function MyReviewsTab() {
       {reviews.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-2xl border border-[#E4E8EE] bg-[#F7F8FA] p-10 text-center text-sm text-[#526074]">
           <MessageSquare className="h-6 w-6 text-[#0B3B59]/60" />
-          <p>You have not written any reviews yet.</p>
+          <p>{t("reviews.noMyReviews")}</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -274,7 +276,7 @@ export default function MyReviewsTab() {
                   )}
                   <div className="min-w-0">
                     <p className="text-[11px] font-medium text-[#526074]">
-                      Reviewed stay
+                      {t("reviews.reviewedStay")}
                     </p>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                       <Link
@@ -303,7 +305,7 @@ export default function MyReviewsTab() {
                     className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B3B59] hover:underline cursor-pointer"
                   >
                     <Pencil className="h-3.5 w-3.5" />
-                    <span>Edit</span>
+                    <span>{t("common.edit")}</span>
                   </button>
                   <button
                     type="button"
@@ -311,7 +313,7 @@ export default function MyReviewsTab() {
                     className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:underline cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    <span>Delete</span>
+                    <span>{t("common.delete")}</span>
                   </button>
                 </div>
               </div>
@@ -331,7 +333,7 @@ export default function MyReviewsTab() {
                   </span>
                   {review.status === ReviewStatus.Hidden && (
                     <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
-                      Hidden by moderator
+                      {t("reviews.hiddenByMod")}
                     </span>
                   )}
                 </div>
@@ -344,7 +346,7 @@ export default function MyReviewsTab() {
                 </p>
                 {review.moderationNote && (
                   <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                    Moderator note: {review.moderationNote}
+                    {t("reviews.moderatorNote", { note: review.moderationNote })}
                   </p>
                 )}
               </div>

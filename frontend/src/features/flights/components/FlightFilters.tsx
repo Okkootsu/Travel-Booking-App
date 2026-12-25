@@ -1,6 +1,8 @@
 "use client";
 
 import { Airline, FlightSortBy } from "@/features/flights/types";
+import { usePreferences } from "@/features/preferences/PreferencesContext";
+import { TranslationKey } from "@/features/preferences/translations";
 import { SlidersHorizontal } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -9,23 +11,24 @@ interface FlightFiltersProps {
   airlines: Airline[];
 }
 
-const STOP_OPTIONS: { label: string; value: string }[] = [
-  { label: "Any", value: "" },
-  { label: "Direct only", value: "0" },
-  { label: "Up to 1 stop", value: "1" },
+const STOP_OPTIONS: { key: TranslationKey; value: string }[] = [
+  { key: "flights.any", value: "" },
+  { key: "flights.directOnly", value: "0" },
+  { key: "flights.upToOneStop", value: "1" },
 ];
 
-const TIME_WINDOWS: { label: string; from: string; to: string }[] = [
-  { label: "Any time", from: "", to: "" },
-  { label: "Morning (05–11)", from: "5", to: "11" },
-  { label: "Afternoon (12–17)", from: "12", to: "17" },
-  { label: "Evening (18–23)", from: "18", to: "23" },
+const TIME_WINDOWS: { key: TranslationKey; from: string; to: string }[] = [
+  { key: "flights.anyTime", from: "", to: "" },
+  { key: "flights.morning", from: "5", to: "11" },
+  { key: "flights.afternoon", from: "12", to: "17" },
+  { key: "flights.evening", from: "18", to: "23" },
 ];
 
 export default function FlightFilters({ airlines }: FlightFiltersProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const paramsString = searchParams.toString();
+  const { t } = usePreferences();
 
   const urlSortBy = searchParams.get("sortBy") ?? String(FlightSortBy.PriceAsc);
   const urlMaxStops = searchParams.get("maxStops") ?? "";
@@ -119,7 +122,7 @@ export default function FlightFilters({ airlines }: FlightFiltersProps) {
       <div className="flex items-center justify-between border-b border-[#E4E8EE] pb-3">
         <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
           <SlidersHorizontal className="h-4 w-4 text-[#0B3B59]" />
-          <span>Filters</span>
+          <span>{t("hotels.filtersTitle")}</span>
         </div>
         {hasActiveFilters && (
           <button
@@ -127,7 +130,7 @@ export default function FlightFilters({ airlines }: FlightFiltersProps) {
             onClick={resetFilters}
             className="text-xs font-semibold text-[#0B3B59] hover:underline cursor-pointer"
           >
-            Reset
+            {t("common.reset")}
           </button>
         )}
       </div>
@@ -137,7 +140,7 @@ export default function FlightFilters({ airlines }: FlightFiltersProps) {
           htmlFor="flight-sort"
           className="block text-xs font-semibold text-[#0F172A]"
         >
-          Sort by
+          {t("hotels.sortBy")}
         </label>
         <select
           id="flight-sort"
@@ -147,22 +150,22 @@ export default function FlightFilters({ airlines }: FlightFiltersProps) {
           }
           className="w-full rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3 py-2 text-xs font-medium text-[#0F172A] focus:border-[#0B3B59] focus:bg-white focus:outline-none"
         >
-          <option value={String(FlightSortBy.PriceAsc)}>Lowest price</option>
-          <option value={String(FlightSortBy.PriceDesc)}>Highest price</option>
-          <option value={String(FlightSortBy.DurationAsc)}>Shortest duration</option>
-          <option value={String(FlightSortBy.DepartureAsc)}>Earliest departure</option>
-          <option value={String(FlightSortBy.ArrivalAsc)}>Earliest arrival</option>
+          <option value={String(FlightSortBy.PriceAsc)}>{t("flights.sortPriceAsc")}</option>
+          <option value={String(FlightSortBy.PriceDesc)}>{t("flights.sortPriceDesc")}</option>
+          <option value={String(FlightSortBy.DurationAsc)}>{t("flights.sortDurationAsc")}</option>
+          <option value={String(FlightSortBy.DepartureAsc)}>{t("flights.sortDepartureAsc")}</option>
+          <option value={String(FlightSortBy.ArrivalAsc)}>{t("flights.sortArrivalAsc")}</option>
         </select>
       </div>
 
       <div className="space-y-2 border-t border-[#E4E8EE] pt-4">
-        <p className="text-xs font-semibold text-[#0F172A]">Stops</p>
+        <p className="text-xs font-semibold text-[#0F172A]">{t("flights.stops")}</p>
         <div className="flex flex-wrap gap-1.5">
           {STOP_OPTIONS.map((opt) => {
             const active = urlMaxStops === opt.value;
             return (
               <button
-                key={opt.label}
+                key={opt.key}
                 type="button"
                 onClick={() =>
                   updateParams((p) => {
@@ -176,7 +179,7 @@ export default function FlightFilters({ airlines }: FlightFiltersProps) {
                     : "border border-[#E4E8EE] bg-[#F7F8FA] text-[#526074] hover:text-[#0F172A]"
                 }`}
               >
-                {opt.label}
+                {t(opt.key)}
               </button>
             );
           })}
@@ -184,7 +187,7 @@ export default function FlightFilters({ airlines }: FlightFiltersProps) {
       </div>
 
       <div className="space-y-2 border-t border-[#E4E8EE] pt-4">
-        <p className="text-xs font-semibold text-[#0F172A]">Baggage</p>
+        <p className="text-xs font-semibold text-[#0F172A]">{t("flights.baggage")}</p>
         <label className="flex items-center gap-2 text-xs text-[#0F172A] cursor-pointer">
           <input
             type="checkbox"
@@ -197,20 +200,20 @@ export default function FlightFilters({ airlines }: FlightFiltersProps) {
             }
             className="h-4 w-4 rounded accent-[#0B3B59]"
           />
-          <span>Checked baggage included</span>
+          <span>{t("flights.checkedBagIncluded")}</span>
         </label>
       </div>
 
       <div className="space-y-2 border-t border-[#E4E8EE] pt-4">
         <p className="text-xs font-semibold text-[#0F172A]">
-          Outbound departure (UTC)
+          {t("flights.outboundDepUtc")}
         </p>
         <div className="flex flex-col gap-1.5">
           {TIME_WINDOWS.map((win) => {
             const active = urlDepFrom === win.from && urlDepTo === win.to;
             return (
               <button
-                key={win.label}
+                key={win.key}
                 type="button"
                 onClick={() =>
                   updateParams((p) => {
@@ -226,7 +229,7 @@ export default function FlightFilters({ airlines }: FlightFiltersProps) {
                     : "border border-[#E4E8EE] bg-[#F7F8FA] text-[#526074] hover:text-[#0F172A]"
                 }`}
               >
-                {win.label}
+                {t(win.key)}
               </button>
             );
           })}
@@ -237,12 +240,12 @@ export default function FlightFilters({ airlines }: FlightFiltersProps) {
         onSubmit={applyRanges}
         className="space-y-3 border-t border-[#E4E8EE] pt-4"
       >
-        <p className="text-xs font-semibold text-[#0F172A]">Price & duration</p>
+        <p className="text-xs font-semibold text-[#0F172A]">{t("flights.priceDuration")}</p>
         <div className="grid grid-cols-2 gap-2">
           <input
             type="number"
             min={0}
-            placeholder="Min USD"
+            placeholder={`${t("hotels.min")} USD`}
             value={minPrice}
             onChange={(e) => setMinPrice(e.target.value)}
             className="w-full rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-2.5 py-2 text-xs text-[#0F172A] tabular-nums focus:border-[#0B3B59] focus:bg-white focus:outline-none"
@@ -250,7 +253,7 @@ export default function FlightFilters({ airlines }: FlightFiltersProps) {
           <input
             type="number"
             min={0}
-            placeholder="Max USD"
+            placeholder={`${t("hotels.max")} USD`}
             value={maxPrice}
             onChange={(e) => setMaxPrice(e.target.value)}
             className="w-full rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-2.5 py-2 text-xs text-[#0F172A] tabular-nums focus:border-[#0B3B59] focus:bg-white focus:outline-none"
@@ -260,7 +263,7 @@ export default function FlightFilters({ airlines }: FlightFiltersProps) {
           type="number"
           min={30}
           max={3000}
-          placeholder="Max leg duration (minutes)"
+          placeholder={t("flights.maxLegDuration")}
           value={maxDuration}
           onChange={(e) => setMaxDuration(e.target.value)}
           className="w-full rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-2.5 py-2 text-xs text-[#0F172A] tabular-nums focus:border-[#0B3B59] focus:bg-white focus:outline-none"
@@ -269,13 +272,13 @@ export default function FlightFilters({ airlines }: FlightFiltersProps) {
           type="submit"
           className="w-full rounded-xl bg-[#0B3B59] py-2 text-xs font-semibold text-white transition-colors hover:bg-[#082D45] cursor-pointer"
         >
-          Apply filters
+          {t("common.applyFilters")}
         </button>
       </form>
 
       {airlines.length > 0 && (
         <div className="space-y-2 border-t border-[#E4E8EE] pt-4">
-          <p className="text-xs font-semibold text-[#0F172A]">Airlines</p>
+          <p className="text-xs font-semibold text-[#0F172A]">{t("flights.airlines")}</p>
           <div className="max-h-48 space-y-1.5 overflow-y-auto p-1">
             {airlines.map((airline) => {
               const checked = urlAirlines.includes(

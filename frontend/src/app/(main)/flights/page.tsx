@@ -17,10 +17,24 @@ import {
   FlightLocationType,
   FlightOffer,
   TripType,
-  getCabinLabel,
 } from "@/features/flights/types";
 import PaginationControls from "@/features/hotels/components/PaginationControls";
+import { T } from "@/features/preferences/TranslatedText";
+import { TranslationKey } from "@/features/preferences/translations";
 import { ApiError } from "@/lib/api-client";
+
+function getCabinKey(cabin: CabinClass): TranslationKey {
+  switch (cabin) {
+    case CabinClass.PremiumEconomy:
+      return "flights.cabinPremium";
+    case CabinClass.Business:
+      return "flights.cabinBusiness";
+    case CabinClass.First:
+      return "flights.cabinFirst";
+    default:
+      return "flights.cabinEconomy";
+  }
+}
 import { PagedResult } from "@/types";
 import { Plane } from "lucide-react";
 import Link from "next/link";
@@ -108,10 +122,10 @@ async function FlightsData({ searchParams }: FlightsPageProps) {
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-12 sm:px-6 lg:px-8">
           <div className="space-y-1.5">
             <h1 className="font-display text-2xl font-bold text-[#0F172A]">
-              Search flights worldwide
+              <T k="flights.heroTitle" />
             </h1>
             <p className="text-sm text-[#526074]">
-              Choose a departure and destination city or airport above, or start with a popular route below.
+              <T k="flights.heroSubtitle" />
             </p>
           </div>
 
@@ -136,10 +150,10 @@ async function FlightsData({ searchParams }: FlightsPageProps) {
                   </div>
                   <div className="space-y-0.5">
                     <p className="text-sm font-semibold text-[#0F172A]">
-                      {route.originLabel} to {route.destLabel}
+                      {route.originLabel} — {route.destLabel}
                     </p>
                     <p className="text-xs text-[#526074] tabular-nums">
-                      Round-trip • {defaults.departureDate}
+                      <T k="flights.roundTrip" /> • {defaults.departureDate}
                     </p>
                   </div>
                 </Link>
@@ -159,25 +173,39 @@ async function FlightsData({ searchParams }: FlightsPageProps) {
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
                 <h1 className="font-display text-xl font-bold text-[#0F172A]">
-                  {parsed.originCode} to {parsed.destinationCode}
+                  {parsed.originCode} — {parsed.destinationCode}
                 </h1>
                 <p className="text-xs text-[#526074] tabular-nums">
-                  {offersData
-                    ? `Showing ${offersData.items.length} of ${offersData.totalCount} fares`
-                    : "Flight results"}
+                  {offersData ? (
+                    <T
+                      k="flights.showingFares"
+                      vars={{
+                        shown: offersData.items.length,
+                        total: offersData.totalCount,
+                      }}
+                    />
+                  ) : (
+                    <T k="nav.flights" />
+                  )}
                   {" • "}
                   {parsed.tripType === TripType.RoundTrip
-                    ? `${parsed.departureDate} to ${parsed.returnDate}`
+                    ? `${parsed.departureDate} — ${parsed.returnDate}`
                     : parsed.departureDate}
                   {" • "}
                   {totalTravelers}{" "}
-                  {totalTravelers === 1 ? "traveler" : "travelers"}
+                  <T
+                    k={
+                      totalTravelers === 1
+                        ? "flights.travelerOne"
+                        : "flights.travelerMany"
+                    }
+                  />
                   {" • "}
-                  {getCabinLabel(parsed.cabinClass)}
+                  <T k={getCabinKey(parsed.cabinClass)} />
                 </p>
               </div>
               <p className="text-[11px] font-medium text-[#526074]">
-                All flight times shown in UTC
+                <T k="flights.timesUtc" />
               </p>
             </div>
 
@@ -198,16 +226,16 @@ async function FlightsData({ searchParams }: FlightsPageProps) {
             ) : (
               <div className="rounded-2xl border border-[#E4E8EE] bg-[#F7F8FA] p-10 text-center">
                 <p className="font-display text-base font-bold text-[#0F172A]">
-                  No flights match your current filters
+                  <T k="flights.noResultsTitle" />
                 </p>
                 <p className="mt-1 text-sm text-[#526074]">
-                  Try allowing stops, widening departure hours, or clearing airline filters.
+                  <T k="flights.noResultsHint" />
                 </p>
                 <Link
                   href={`/flights?tripType=${parsed.tripType}&originType=${parsed.originType}&originCode=${parsed.originCode}&destinationType=${parsed.destinationType}&destinationCode=${parsed.destinationCode}&departureDate=${parsed.departureDate}${parsed.returnDate ? `&returnDate=${parsed.returnDate}` : ""}&adults=${parsed.adults}&children=${parsed.children}&infants=${parsed.infants}&cabinClass=${parsed.cabinClass}`}
                   className="mt-4 inline-flex rounded-xl bg-[#0B3B59] px-4 py-2 text-xs font-semibold text-white hover:bg-[#082D45]"
                 >
-                  Clear filters
+                  <T k="flights.clearFilters" />
                 </Link>
               </div>
             )}

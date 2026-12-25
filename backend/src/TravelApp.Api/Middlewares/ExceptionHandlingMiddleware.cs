@@ -38,29 +38,32 @@ namespace TravelApp.Api.Middlewares
         private async Task HandleExceptionAsync(HttpContext context, Exception exception)
         {
             context.Response.ContentType = "application/problem+json";
+            var isTr = ErrorLocalizer.IsTurkish(context);
 
             var (statusCode, problemDetails) = exception switch
             {
               CustomValidationException customValEx => (
                     (int)HttpStatusCode.BadRequest,
-                    (object)new ValidationProblemDetails(customValEx.Errors)
+                    (object)new ValidationProblemDetails(ErrorLocalizer.LocalizeErrors(customValEx.Errors, isTr))
                     {
                         Status = (int)HttpStatusCode.BadRequest,
-                        Title = "Validation Failure",
-                        Detail = "One or more validation errors occurred."
+                        Title = ErrorLocalizer.Localize("Validation Failure", isTr),
+                        Detail = ErrorLocalizer.Localize("One or more validation errors occurred.", isTr)
                     }
                 ),
                 FluentValidationException fluentValEx => (
                     (int)HttpStatusCode.BadRequest,
                     (object)new ValidationProblemDetails(
-                        fluentValEx.Errors
-                            .GroupBy(e => e.PropertyName, e => e.ErrorMessage)
-                            .ToDictionary(g => g.Key, g => g.ToArray())
+                        ErrorLocalizer.LocalizeErrors(
+                            fluentValEx.Errors
+                                .GroupBy(e => e.PropertyName, e => e.ErrorMessage)
+                                .ToDictionary(g => g.Key, g => g.ToArray()),
+                            isTr)
                     )
                     {
                         Status = (int)HttpStatusCode.BadRequest,
-                        Title = "Validation Failure",
-                        Detail = "One or more validation errors occurred."
+                        Title = ErrorLocalizer.Localize("Validation Failure", isTr),
+                        Detail = ErrorLocalizer.Localize("One or more validation errors occurred.", isTr)
                     }
                 ),
                 InvalidOperationException opEx => (
@@ -68,8 +71,8 @@ namespace TravelApp.Api.Middlewares
                     new ProblemDetails
                     {
                         Status = (int)HttpStatusCode.Conflict,
-                        Title = "Business Rule Violation",
-                        Detail = opEx.Message
+                        Title = ErrorLocalizer.Localize("Business Rule Violation", isTr),
+                        Detail = ErrorLocalizer.Localize(opEx.Message, isTr)
                     }
                 ),
                 DomainException domainEx => (
@@ -77,8 +80,8 @@ namespace TravelApp.Api.Middlewares
                     new ProblemDetails
                     {
                         Status = (int)HttpStatusCode.BadRequest,
-                        Title = "Domain Rule Violation",
-                        Detail = domainEx.Message
+                        Title = ErrorLocalizer.Localize("Domain Rule Violation", isTr),
+                        Detail = ErrorLocalizer.Localize(domainEx.Message, isTr)
                     }
                 ),
                 UnauthorizedAccessException unauthEx => (
@@ -86,8 +89,8 @@ namespace TravelApp.Api.Middlewares
                     new ProblemDetails
                     {
                         Status = (int)HttpStatusCode.Unauthorized,
-                        Title = "Unauthorized",
-                        Detail = unauthEx.Message   
+                        Title = ErrorLocalizer.Localize("Unauthorized", isTr),
+                        Detail = ErrorLocalizer.Localize(unauthEx.Message, isTr)
                     }
                 ),
                 NotFoundException notFoundEx => (
@@ -95,8 +98,8 @@ namespace TravelApp.Api.Middlewares
                     new ProblemDetails
                     {
                         Status = (int)HttpStatusCode.NotFound,
-                        Title = "Not Found",
-                        Detail = notFoundEx.Message
+                        Title = ErrorLocalizer.Localize("Not Found", isTr),
+                        Detail = ErrorLocalizer.Localize(notFoundEx.Message, isTr)
                     }
                 ),
                 _ => (
@@ -104,8 +107,8 @@ namespace TravelApp.Api.Middlewares
                     new ProblemDetails
                     {
                         Status = (int)HttpStatusCode.InternalServerError,
-                        Title = "Server Error",
-                        Detail = "An unexpected server error occurred."
+                        Title = ErrorLocalizer.Localize("Server Error", isTr),
+                        Detail = ErrorLocalizer.Localize("An unexpected server error occurred.", isTr)
                     }
                 )
             };

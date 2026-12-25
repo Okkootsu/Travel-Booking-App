@@ -1,7 +1,21 @@
 import { tokenStorage } from "@/features/auth/token-storage";
 import { AuthResponse } from "@/features/auth/types";
+import { LOCALE_STORAGE_KEY } from "@/features/preferences/PreferencesContext";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+
+function resolveAcceptLanguage(): string {
+  if (typeof window === "undefined") return "en";
+  try {
+    const stored = localStorage.getItem(LOCALE_STORAGE_KEY);
+    if (stored === "tr" || stored === "en") return stored;
+    const match = document.cookie.match(/(?:^|;\s*)voyago_locale=(tr|en)(?:;|$)/);
+    if (match) return match[1];
+  } catch {
+    // Fallback to en
+  }
+  return "en";
+}
 
 export interface ApiErrorResponse {
   title?: string;
@@ -39,6 +53,9 @@ export async function apiClient<T>(
   const headers = new Headers(options.headers);
   if (!headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
+  }
+  if (!headers.has("Accept-Language")) {
+    headers.set("Accept-Language", resolveAcceptLanguage());
   }
 
   const token = tokenStorage.getAccessToken();
@@ -98,7 +115,11 @@ export async function apiClient<T>(
 
     throw new ApiError(
       response.status,
-      errorData.detail || errorData.title || "Something went wrong. Please try again.",
+      errorData.detail ||
+        errorData.title ||
+        (resolveAcceptLanguage() === "tr"
+          ? "Bir şeyler ters gitti. Lütfen tekrar deneyin."
+          : "Something went wrong. Please try again."),
       errorData.errors,
     );
   }

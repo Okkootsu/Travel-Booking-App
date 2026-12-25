@@ -2,6 +2,7 @@
 
 import { AuthFormSkeleton } from "@/components/Skeleton";
 import { useAuth } from "@/features/auth/AuthContext";
+import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { ApiError } from "@/lib/api-client";
 import { Compass, Loader2, X } from "lucide-react";
 import Link from "next/link";
@@ -21,6 +22,7 @@ function LoginForm() {
   const redirect = getSafeRedirect(searchParams.get("redirect"));
 
   const { login } = useAuth();
+  const { t } = usePreferences();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -34,10 +36,10 @@ function LoginForm() {
     try {
       await login({ email, password });
 
-      toast.success("Signed in successfully.");
+      toast.success(t("auth.signedInToast"));
       window.location.assign(redirect);
     } catch (err) {
-      let msg = "Sign in failed. Please check your credentials and try again.";
+      let msg = t("auth.signInFailed");
 
       if (err instanceof ApiError) {
         if (err.errors) {
@@ -59,8 +61,8 @@ function LoginForm() {
     <>
       <Link
         href="/"
-        title="Back to Voyago"
-        aria-label="Back to home"
+        title={t("common.backHome")}
+        aria-label={t("common.backHome")}
         className="absolute right-4 top-4 rounded-full p-2 text-[#526074] transition-colors hover:bg-[#F7F8FA] hover:text-[#0F172A]"
       >
         <X className="h-4 w-4" />
@@ -74,10 +76,10 @@ function LoginForm() {
         </div>
 
         <h1 className="font-display text-2xl font-bold text-[#0F172A]">
-          Welcome back to Voyago
+          {t("auth.loginTitle")}
         </h1>
         <p className="text-sm text-[#526074]">
-          Sign in to manage your trips and complete reservations.
+          {t("auth.loginSubtitle")}
         </p>
       </div>
 
@@ -93,7 +95,7 @@ function LoginForm() {
             className="text-xs font-semibold text-[#0F172A]"
             htmlFor="email"
           >
-            Email
+            {t("auth.email")}
           </label>
           <input
             className="rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0B3B59] focus:bg-white focus:outline-none"
@@ -102,7 +104,7 @@ function LoginForm() {
             name="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            placeholder={t("auth.emailPlaceholder")}
             required
           />
         </div>
@@ -112,7 +114,7 @@ function LoginForm() {
             className="text-xs font-semibold text-[#0F172A]"
             htmlFor="password"
           >
-            Password
+            {t("auth.password")}
           </label>
           <input
             className="rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0B3B59] focus:bg-white focus:outline-none"
@@ -121,7 +123,7 @@ function LoginForm() {
             name="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter your password"
+            placeholder={t("auth.passwordPlaceholder")}
             required
           />
         </div>
@@ -134,21 +136,21 @@ function LoginForm() {
           {isLoading ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Signing in...</span>
+              <span>{t("auth.signingIn")}</span>
             </>
           ) : (
-            <span>Sign in</span>
+            <span>{t("nav.signIn")}</span>
           )}
         </button>
       </form>
 
       <div className="mt-5 text-center text-xs text-[#526074]">
-        New to Voyago?{" "}
+        {t("auth.newToVoyago")}{" "}
         <Link
           href={`/register${redirect !== "/dashboard" ? `?redirect=${encodeURIComponent(redirect)}` : ""}`}
           className="font-semibold text-[#0B3B59] hover:underline"
         >
-          Create an account
+          {t("nav.createAccount")}
         </Link>
       </div>
     </>

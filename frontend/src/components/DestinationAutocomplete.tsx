@@ -12,6 +12,7 @@ import {
   HotelSearchItem,
   HotelSortBy,
 } from "@/features/hotels/types";
+import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { Building2, MapPin, Star, X } from "lucide-react";
 import { ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 
@@ -78,6 +79,7 @@ export function DestinationAutocomplete({
   checkIn,
   checkOut,
 }: DestinationAutocompleteProps) {
+  const { t } = usePreferences();
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const listboxId = `${inputId}-listbox`;
@@ -328,7 +330,7 @@ export function DestinationAutocomplete({
             htmlFor={inputId}
             className="block cursor-text text-[11px] font-semibold text-[#526074]"
           >
-            Where to
+            {t("hotelSearch.whereTo")}
           </label>
           <input
             ref={inputRef}
@@ -341,7 +343,7 @@ export function DestinationAutocomplete({
             aria-controls={listboxId}
             aria-autocomplete="list"
             aria-activedescendant={activeDescendantId}
-            placeholder="City, country, or property"
+            placeholder={t("hotelSearch.placeholder")}
             value={value}
             onFocus={openDropdown}
             onChange={(event) => {
@@ -361,7 +363,7 @@ export function DestinationAutocomplete({
         {value.length > 0 && (
           <button
             type="button"
-            aria-label="Clear destination"
+            aria-label={t("hotelSearch.clearDest")}
             onMouseDown={(event) => event.preventDefault()}
             onClick={(event) => {
               event.stopPropagation();
@@ -411,19 +413,19 @@ export function DestinationAutocomplete({
             ) : activeResult?.failed ? (
               <div className="px-3 py-5 text-center">
                 <p className="text-xs font-semibold text-[#0F172A]">
-                  Suggestions are temporarily unavailable.
+                  {t("hotelSearch.unavailable")}
                 </p>
                 <p className="mt-1 text-xs text-[#526074]">
-                  You can still type a destination and press Search.
+                  {t("hotelSearch.unavailableHint")}
                 </p>
               </div>
             ) : options.length === 0 ? (
               <div className="px-3 py-5 text-center">
                 <p className="text-xs font-semibold text-[#0F172A]">
-                  No matching destinations or properties
+                  {t("hotelSearch.noMatches")}
                 </p>
                 <p className="mt-1 text-xs text-[#526074]">
-                  Try a city, country, or hotel name.
+                  {t("hotelSearch.noMatchesHint")}
                 </p>
               </div>
             ) : (
@@ -432,8 +434,8 @@ export function DestinationAutocomplete({
                   <div>
                     <p className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[#526074]">
                       {currentKey === ""
-                        ? "Popular destinations"
-                        : "Destinations"}
+                        ? t("hotelSearch.popularDestinations")
+                        : t("hotelSearch.destinations")}
                     </p>
                     <div className="space-y-0.5">
                       {destOptions.map((option) => {
@@ -473,7 +475,9 @@ export function DestinationAutocomplete({
                             </div>
                             <span className="shrink-0 rounded-full bg-[#F7F8FA] px-2 py-0.5 text-[11px] font-semibold text-[#526074] tabular-nums">
                               {dest.activeHotelCount}{" "}
-                              {dest.activeHotelCount === 1 ? "stay" : "stays"}
+                              {dest.activeHotelCount === 1
+                                ? t("hotelSearch.stayOne")
+                                : t("hotelSearch.stayMany")}
                             </span>
                           </button>
                         );
@@ -491,7 +495,9 @@ export function DestinationAutocomplete({
                     }
                   >
                     <p className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[#526074]">
-                      {currentKey === "" ? "Top-rated stays" : "Properties"}
+                      {currentKey === ""
+                        ? t("hotelSearch.topRatedStays")
+                        : t("hotelSearch.properties")}
                     </p>
                     <div className="space-y-0.5">
                       {hotelOptions.map((option) => {

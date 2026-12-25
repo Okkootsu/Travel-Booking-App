@@ -1,6 +1,8 @@
 import { WishlistButton } from "@/components/WishlistButton";
 import { WishlistItemType } from "@/features/account/types";
 import { HotelSearchItem, PropertyType } from "@/features/hotels/types";
+import { Price, T } from "@/features/preferences/TranslatedText";
+import { TranslationKey } from "@/features/preferences/translations";
 import { MapPin, Star } from "lucide-react";
 import Link from "next/link";
 
@@ -11,20 +13,20 @@ function formatAmenityLabel(code: string): string {
     .join(" ");
 }
 
-function getPropertyTypeLabel(type: PropertyType): string {
+function getPropertyTypeKey(type: PropertyType): TranslationKey {
   switch (type) {
     case PropertyType.Resort:
-      return "Resort";
+      return "hotels.typeResort";
     case PropertyType.Apartment:
-      return "Apartment";
+      return "hotels.typeApartment";
     case PropertyType.Villa:
-      return "Villa";
+      return "hotels.typeVilla";
     case PropertyType.BoutiqueHotel:
-      return "Boutique hotel";
+      return "hotels.typeBoutiqueHotel";
     case PropertyType.Hostel:
-      return "Hostel";
+      return "hotels.typeHostel";
     default:
-      return "Hotel";
+      return "hotels.typeHotel";
   }
 }
 
@@ -53,7 +55,7 @@ export default function HotelCard({
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F7F8FA]">
         {hotel.hasFreeCancellation && (
           <span className="absolute right-3 top-3 z-10 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#0E7C7B] shadow-sm">
-            Free cancellation
+            <T k="hotels.freeCancellation" />
           </span>
         )}
         {hotel.primaryImageUrl ? (
@@ -64,7 +66,7 @@ export default function HotelCard({
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-xs text-[#526074]">
-            No image available
+            <T k="hotels.noImage" />
           </div>
         )}
       </div>
@@ -73,7 +75,7 @@ export default function HotelCard({
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-2 text-xs text-[#526074]">
             <span className="font-medium">
-              {getPropertyTypeLabel(hotel.propertyType)}
+              <T k={getPropertyTypeKey(hotel.propertyType)} />
             </span>
             <span className="inline-flex items-center gap-0.5 text-amber-400">
               {Array.from({ length: hotel.starRating }, (_, i) => (
@@ -90,9 +92,18 @@ export default function HotelCard({
             <MapPin className="h-3.5 w-3.5 shrink-0 text-[#526074]" />
             <span className="truncate">
               {hotel.destinationName}, {hotel.country}
-              {hotel.distanceToCenterKm > 0
-                ? ` (${hotel.distanceToCenterKm.toFixed(1)} km from center)`
-                : ""}
+              {hotel.distanceToCenterKm > 0 ? (
+                <>
+                  {" ("}
+                  <T
+                    k="hotels.fromCenter"
+                    vars={{ km: hotel.distanceToCenterKm.toFixed(1) }}
+                  />
+                  {")"}
+                </>
+              ) : (
+                ""
+              )}
             </span>
           </p>
         </div>
@@ -114,17 +125,20 @@ export default function HotelCard({
               {hotel.averageRating.toFixed(1)}
             </span>
             <span className="text-xs text-[#526074] tabular-nums">
-              {hotel.reviewCount} reviews
+              <T k="hotels.reviewsCount" vars={{ count: hotel.reviewCount }} />
             </span>
           </div>
 
           <div className="text-right tabular-nums">
             <p className="text-base font-bold text-[#0F172A]">
-              {hotel.lowestNightlyPrice.amount} {hotel.lowestNightlyPrice.currency}
-              <span className="text-xs font-normal text-[#526074]"> / night</span>
+              <Price money={hotel.lowestNightlyPrice} />
+              <span className="text-xs font-normal text-[#526074]">
+                {" "}
+                <T k="hotels.perNight" />
+              </span>
             </p>
             <p className="text-[11px] text-[#526074]">
-              {hotel.lowestTotalPrice.amount} {hotel.lowestTotalPrice.currency} total
+              <Price money={hotel.lowestTotalPrice} /> <T k="hotels.total" />
             </p>
           </div>
         </div>

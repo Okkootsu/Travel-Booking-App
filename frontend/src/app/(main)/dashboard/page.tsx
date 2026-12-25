@@ -12,13 +12,14 @@ import {
   BookingStatus,
   BookingType,
   getBookingStatusBadgeClass,
-  getBookingStatusLabel,
 } from "@/features/bookings/types";
 import {
+  CabinClass,
+  FlightFareType,
   formatUtcDateShort,
-  getCabinLabel,
-  getFareLabel,
 } from "@/features/flights/types";
+import { usePreferences } from "@/features/preferences/PreferencesContext";
+import { TranslationKey } from "@/features/preferences/translations";
 import { ApiError } from "@/lib/api-client";
 import {
   Building2,
@@ -39,29 +40,73 @@ type DashboardTab = "trips" | "wishlist" | "passengers" | "reviews" | "profile";
 
 const ACCOUNT_TABS: {
   key: DashboardTab;
-  label: string;
+  labelKey: TranslationKey;
   Icon: typeof Calendar;
 }[] = [
-  { key: "trips", label: "My trips", Icon: Calendar },
-  { key: "wishlist", label: "Wishlist", Icon: Heart },
-  { key: "passengers", label: "Saved travelers", Icon: Users },
-  { key: "reviews", label: "Reviews", Icon: MessageSquare },
-  { key: "profile", label: "Profile", Icon: UserIcon },
+  { key: "trips", labelKey: "dash.trips", Icon: Calendar },
+  { key: "wishlist", labelKey: "dash.wishlist", Icon: Heart },
+  { key: "passengers", labelKey: "dash.passengers", Icon: Users },
+  { key: "reviews", labelKey: "dash.reviews", Icon: MessageSquare },
+  { key: "profile", labelKey: "dash.profile", Icon: UserIcon },
 ];
 
-const STATUS_TABS: { label: string; value: BookingStatus | null }[] = [
-  { label: "All", value: null },
-  { label: "Confirmed", value: BookingStatus.Confirmed },
-  { label: "Pending payment", value: BookingStatus.Pending },
-  { label: "Refunded", value: BookingStatus.Refunded },
-  { label: "Cancelled", value: BookingStatus.Cancelled },
-  { label: "Failed", value: BookingStatus.Failed },
+const STATUS_TABS: { labelKey: TranslationKey; value: BookingStatus | null }[] = [
+  { labelKey: "dash.all", value: null },
+  { labelKey: "status.confirmed", value: BookingStatus.Confirmed },
+  { labelKey: "status.pending", value: BookingStatus.Pending },
+  { labelKey: "status.refunded", value: BookingStatus.Refunded },
+  { labelKey: "status.cancelled", value: BookingStatus.Cancelled },
+  { labelKey: "status.failed", value: BookingStatus.Failed },
 ];
 
 function DashboardContent() {
   const { user, logout } = useAuth();
+  const { t, formatPrice } = usePreferences();
   const router = useRouter();
   const searchParams = useSearchParams();
+
+  const statusLabel = (status: BookingStatus) => {
+    switch (status) {
+      case BookingStatus.Pending:
+        return t("status.pending");
+      case BookingStatus.Confirmed:
+        return t("status.confirmed");
+      case BookingStatus.Cancelled:
+        return t("status.cancelled");
+      case BookingStatus.Failed:
+        return t("status.failed");
+      case BookingStatus.RefundPending:
+        return t("status.refundPending");
+      case BookingStatus.Refunded:
+        return t("status.refunded");
+      default:
+        return t("status.unknown");
+    }
+  };
+
+  const cabinLabel = (cabin: CabinClass) => {
+    switch (cabin) {
+      case CabinClass.PremiumEconomy:
+        return t("flights.cabinPremium");
+      case CabinClass.Business:
+        return t("flights.cabinBusiness");
+      case CabinClass.First:
+        return t("flights.cabinFirst");
+      default:
+        return t("flights.cabinEconomy");
+    }
+  };
+
+  const fareLabel = (fareType: FlightFareType) => {
+    switch (fareType) {
+      case FlightFareType.Flex:
+        return t("flights.fareFlex");
+      case FlightFareType.Standard:
+        return t("flights.fareStandard");
+      default:
+        return t("flights.fareBasic");
+    }
+  };
 
   const rawTab = searchParams.get("tab");
   const activeTab: DashboardTab =
@@ -91,7 +136,7 @@ function DashboardContent() {
           toast.error(
             err instanceof ApiError
               ? err.message
-              : "Unable to load your bookings.",
+              : t("common.somethingWentWrong"),
           );
         }
       } finally {
@@ -102,7 +147,7 @@ function DashboardContent() {
     return () => {
       cancelled = true;
     };
-  }, [activeTab, statusFilter, reloadTick]);
+  }, [activeTab, statusFilter, reloadTick, t]);
 
   const handleLogout = () => {
     logout();
@@ -119,15 +164,17 @@ function DashboardContent() {
       );
       if (result.refundedAmount.amount > 0) {
         toast.success(
-          `Booking cancelled. Refund issued: ${result.refundedAmount.amount} ${result.refundedAmount.currency}`,
+          t("dash.cancelledRefundToast", {
+            amount: formatPrice(result.refundedAmount),
+          }),
         );
       } else {
-        toast.success("Booking cancelled.");
+        toast.success(t("dash.cancelledToast"));
       }
-      setReloadTick((t) => t + 1);
+      setReloadTick((tick) => tick + 1);
     } catch (err) {
       toast.error(
-        err instanceof ApiError ? err.message : "Could not cancel booking.",
+        err instanceof ApiError ? err.message : t("common.somethingWentWrong"),
       );
     } finally {
       setCancellingId(null);
@@ -139,10 +186,13 @@ function DashboardContent() {
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E4E8EE] bg-white p-5">
         <div>
           <h1 className="font-display text-2xl font-bold text-[#0F172A]">
-            {ACCOUNT_TABS.find((t) => t.key === activeTab)?.label ?? "My trips"}
+            {t(
+              ACCOUNT_TABS.find((tab) => tab.key === activeTab)?.labelKey ??
+                "dash.trips",
+            )}
           </h1>
           <p className="mt-0.5 text-sm text-[#526074]">
-            Signed in as{" "}
+            {t("dash.signedInAs")}{" "}
             <span className="font-medium text-[#0F172A]">{user?.email}</span>
           </p>
         </div>
@@ -152,7 +202,7 @@ function DashboardContent() {
           onClick={handleLogout}
         >
           <LogOut className="h-3.5 w-3.5 text-[#526074]" />
-          <span>Sign out</span>
+          <span>{t("dash.signOut")}</span>
         </button>
       </div>
 
@@ -160,7 +210,7 @@ function DashboardContent() {
         aria-label="Account sections"
         className="flex flex-wrap gap-2 border-b border-[#E4E8EE] pb-3"
       >
-        {ACCOUNT_TABS.map(({ key, label, Icon }) => {
+        {ACCOUNT_TABS.map(({ key, labelKey, Icon }) => {
           const isActive = activeTab === key;
           return (
             <button
@@ -176,7 +226,7 @@ function DashboardContent() {
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
-              <span>{label}</span>
+              <span>{t(labelKey)}</span>
             </button>
           );
         })}
@@ -195,7 +245,7 @@ function DashboardContent() {
           <div className="flex flex-wrap gap-2">
         {STATUS_TABS.map((tab) => (
           <button
-            key={tab.label}
+            key={tab.labelKey}
             type="button"
             onClick={() => {
               setIsLoading(true);
@@ -207,7 +257,7 @@ function DashboardContent() {
                 : "border border-[#E4E8EE] bg-[#F7F8FA] text-[#526074] hover:text-[#0F172A]"
             }`}
           >
-            {tab.label}
+            {t(tab.labelKey)}
           </button>
         ))}
       </div>
@@ -216,12 +266,12 @@ function DashboardContent() {
         <DashboardTripsSkeleton />
       ) : bookings.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#E4E8EE] bg-[#F7F8FA] p-10 text-center text-sm text-[#526074]">
-          <p>No reservations found in this category yet.</p>
+          <p>{t("dash.noBookings")}</p>
           <Link
             href="/hotels"
             className="rounded-xl bg-[#0B3B59] px-4 py-2 text-xs font-semibold text-white hover:bg-[#082D45]"
           >
-            Explore stays
+            {t("footer.exploreStays")}
           </Link>
         </div>
       ) : (
@@ -242,12 +292,12 @@ function DashboardContent() {
                       {booking.bookingType === BookingType.Flight ? (
                         <>
                           <Plane className="h-3 w-3" />
-                          <span>Flight</span>
+                          <span>{t("dash.flight")}</span>
                         </>
                       ) : (
                         <>
                           <Building2 className="h-3 w-3" />
-                          <span>Stay</span>
+                          <span>{t("dash.stay")}</span>
                         </>
                       )}
                     </span>
@@ -259,7 +309,7 @@ function DashboardContent() {
                         booking.status,
                       )}`}
                     >
-                      {getBookingStatusLabel(booking.status)}
+                      {statusLabel(booking.status)}
                     </span>
                   </div>
                   {booking.bookingType === BookingType.Flight &&
@@ -267,7 +317,7 @@ function DashboardContent() {
                     <>
                       <p className="font-display text-base font-bold text-[#0F172A] tabular-nums">
                         {booking.flightSummary.originCityName} (
-                        {booking.flightSummary.originAirportCode}) to{" "}
+                        {booking.flightSummary.originAirportCode}) —{" "}
                         {booking.flightSummary.destinationCityName} (
                         {booking.flightSummary.destinationAirportCode})
                       </p>
@@ -282,12 +332,12 @@ function DashboardContent() {
                             : ""}
                           {" • "}
                           {booking.flightSummary.primaryAirlineName} •{" "}
-                          {getFareLabel(booking.flightSummary.fareType)} •{" "}
-                          {getCabinLabel(booking.flightSummary.cabinClass)} •{" "}
+                          {fareLabel(booking.flightSummary.fareType)} •{" "}
+                          {cabinLabel(booking.flightSummary.cabinClass)} •{" "}
                           {booking.flightSummary.passengerCount}{" "}
                           {booking.flightSummary.passengerCount === 1
-                            ? "traveler"
-                            : "travelers"}
+                            ? t("flights.travelerOne")
+                            : t("flights.travelerMany")}
                           {booking.flightSummary.demoTicketReference
                             ? ` • ${booking.flightSummary.demoTicketReference}`
                             : ""}
@@ -297,16 +347,18 @@ function DashboardContent() {
                   ) : (
                     <>
                       <p className="font-display text-base font-bold text-[#0F172A]">
-                        {booking.hotelName ?? "Stay reservation"}
+                        {booking.hotelName ?? t("dash.stay")}
                         {booking.roomTypeName ? ` — ${booking.roomTypeName}` : ""}
                       </p>
                       {booking.checkIn && booking.checkOut && (
                         <p className="flex items-center gap-1.5 text-xs text-[#526074] tabular-nums">
                           <Calendar className="h-3.5 w-3.5" />
                           <span>
-                            {booking.checkIn} to {booking.checkOut} •{" "}
+                            {booking.checkIn} — {booking.checkOut} •{" "}
                             {booking.rooms ?? 1}{" "}
-                            {(booking.rooms ?? 1) === 1 ? "room" : "rooms"}
+                            {(booking.rooms ?? 1) === 1
+                              ? t("hotelSearch.roomOne")
+                              : t("hotelSearch.roomMany")}
                           </span>
                         </p>
                       )}
@@ -316,7 +368,7 @@ function DashboardContent() {
 
                 <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
                   <p className="font-display text-base font-bold text-[#0F172A] tabular-nums">
-                    {booking.totalAmount.amount} {booking.totalAmount.currency}
+                    {formatPrice(booking.totalAmount)}
                   </p>
 
                   <Link
@@ -328,8 +380,8 @@ function DashboardContent() {
                     }`}
                   >
                     {booking.status === BookingStatus.Pending
-                      ? "Complete payment"
-                      : "View details"}
+                      ? t("dash.completePayment")
+                      : t("common.viewDetails")}
                   </Link>
 
                   {canCancel && (
@@ -340,8 +392,8 @@ function DashboardContent() {
                       className="rounded-xl border border-red-200 px-3.5 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-60 cursor-pointer"
                     >
                       {cancellingId === booking.id
-                        ? "Cancelling..."
-                        : "Cancel booking"}
+                        ? t("dash.cancelling")
+                        : t("dash.cancelBooking")}
                     </button>
                   )}
                 </div>

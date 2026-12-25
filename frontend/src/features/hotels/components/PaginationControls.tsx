@@ -1,5 +1,6 @@
 "use client";
 
+import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -19,6 +20,7 @@ export default function PaginationControls({
 }: PaginationControlsProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { t } = usePreferences();
 
   const buildPageHref = (targetPage: number) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -34,17 +36,17 @@ export default function PaginationControls({
           href={buildPageHref(page - 1)}
         >
           <ChevronLeft className="h-4 w-4" />
-          <span>Previous</span>
+          <span>{t("common.previous")}</span>
         </Link>
       ) : (
         <span className="inline-flex items-center gap-1 rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2 text-xs font-semibold text-[#526074]/50 cursor-not-allowed">
           <ChevronLeft className="h-4 w-4" />
-          <span>Previous</span>
+          <span>{t("common.previous")}</span>
         </span>
       )}
 
       <span className="px-3 py-2 text-xs font-medium text-[#526074] tabular-nums">
-        Page {page} of {totalPages}
+        {t("common.pageOf", { page, total: totalPages })}
       </span>
 
       {hasNextPage ? (
@@ -52,12 +54,12 @@ export default function PaginationControls({
           className="inline-flex items-center gap-1 rounded-xl border border-[#E4E8EE] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F7F8FA] transition-colors"
           href={buildPageHref(page + 1)}
         >
-          <span>Next</span>
+          <span>{t("common.next")}</span>
           <ChevronRight className="h-4 w-4" />
         </Link>
       ) : (
         <span className="inline-flex items-center gap-1 rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2 text-xs font-semibold text-[#526074]/50 cursor-not-allowed">
-          <span>Next</span>
+          <span>{t("common.next")}</span>
           <ChevronRight className="h-4 w-4" />
         </span>
       )}

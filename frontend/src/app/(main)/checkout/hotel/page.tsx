@@ -15,6 +15,7 @@ import {
   MealPlan,
   RoomOffer,
 } from "@/features/hotels/types";
+import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { ApiError } from "@/lib/api-client";
 import { Ban, Check, Info, Loader2, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -22,40 +23,41 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 
-function getMealPlanText(mealPlan: MealPlan): string {
-  switch (mealPlan) {
-    case MealPlan.RoomOnly:
-      return "Room only";
-    case MealPlan.BreakfastIncluded:
-      return "Breakfast included";
-    case MealPlan.HalfBoard:
-      return "Half board";
-    case MealPlan.FullBoard:
-      return "Full board";
-    case MealPlan.AllInclusive:
-      return "All-inclusive";
-    default:
-      return "Standard plan";
-  }
-}
-
-function getCancellationText(offer: RoomOffer): string {
-  const p = offer.cancellationPolicy;
-  if (p.type === CancellationType.FreeCancellation) {
-    return p.freeCancellationDaysBeforeCheckIn != null
-      ? `Free cancellation up to ${p.freeCancellationDaysBeforeCheckIn} days before check-in`
-      : "Free cancellation";
-  }
-  if (p.type === CancellationType.PartialRefund) {
-    return `Partial refund (${p.penaltyPercentage ?? 0}% fee)`;
-  }
-  return "Non-refundable";
-}
-
 function CheckoutHotelContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useAuth();
+  const { currency, t, formatPrice } = usePreferences();
+
+  const getMealPlanText = (mealPlan: MealPlan): string => {
+    switch (mealPlan) {
+      case MealPlan.RoomOnly:
+        return t("hotels.mealRoomOnly");
+      case MealPlan.BreakfastIncluded:
+        return t("hotels.mealBreakfast");
+      case MealPlan.HalfBoard:
+        return t("hotels.mealHalfBoard");
+      case MealPlan.FullBoard:
+        return t("hotels.mealFullBoard");
+      case MealPlan.AllInclusive:
+        return t("hotels.mealAllInclusive");
+      default:
+        return t("hotels.mealRoomOnly");
+    }
+  };
+
+  const getCancellationText = (offer: RoomOffer): string => {
+    const p = offer.cancellationPolicy;
+    if (p.type === CancellationType.FreeCancellation) {
+      return p.freeCancellationDaysBeforeCheckIn != null
+        ? t("hotels.freeCancelDays", { days: p.freeCancellationDaysBeforeCheckIn })
+        : t("hotels.freeCancellation");
+    }
+    if (p.type === CancellationType.PartialRefund) {
+      return t("hotels.partialRefundFee", { fee: p.penaltyPercentage ?? 0 });
+    }
+    return t("hotels.nonRefundable");
+  };
 
   const hotelId = searchParams.get("hotelId") ?? "";
   const roomTypeId = searchParams.get("roomTypeId") ?? "";
@@ -289,10 +291,10 @@ function CheckoutHotelContent() {
         })),
       });
 
-      toast.success("Reservation created. Continue to demo payment.");
+      toast.success(t("checkout.hotelCreatedToast"));
       router.push(`/checkout/payment/${booking.id}`);
     } catch (err) {
-      let message = "Could not create reservation.";
+      let message = t("common.somethingWentWrong");
       if (err instanceof ApiError) {
         if (err.errors) {
           const firstKey = Object.keys(err.errors)[0];
@@ -312,12 +314,12 @@ function CheckoutHotelContent() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10">
         <div className="flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
-          <p>Missing reservation parameters. Please select a property and room rate first.</p>
+          <p>{t("checkout.missingHotelParams")}</p>
           <Link
             href="/hotels"
             className="font-semibold text-[#0B3B59] hover:underline"
           >
-            Browse stays
+            {t("home.browseAllStays")}
           </Link>
         </div>
       </div>
@@ -332,27 +334,32 @@ function CheckoutHotelContent() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10">
         <div className="flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
-          <p>{loadError ?? "Offer could not be loaded."}</p>
+          <p>{loadError ?? t("common.somethingWentWrong")}</p>
           <Link
             href={hotelId ? `/hotels/${hotelId}` : "/hotels"}
             className="font-semibold text-[#0B3B59] hover:underline"
           >
-            Back to property
+            {t("checkout.backToProperty")}
           </Link>
         </div>
       </div>
     );
   }
 
+  const childrenPart =
+    stayChildren > 0
+      ? `, ${stayChildren} ${stayChildren === 1 ? t("hotelSearch.childOne") : t("hotelSearch.childMany")}`
+      : "";
+
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-[#526074]">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0B3B59] px-3 py-1 text-white">
-          1. Guest details
+          {t("checkout.stepGuest")}
         </span>
         <span className="h-px w-6 bg-[#E4E8EE]" />
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E8EE] bg-[#F7F8FA] px-3 py-1">
-          2. Demo payment
+          {t("checkout.stepPayment")}
         </span>
       </div>
 
@@ -363,10 +370,10 @@ function CheckoutHotelContent() {
         >
           <div>
             <h1 className="font-display text-2xl font-bold text-[#0F172A]">
-              Enter guest details
+              {t("checkout.enterGuestDetails")}
             </h1>
             <p className="mt-1 text-sm text-[#526074]">
-              Your booking reference will be generated before simulated checkout.
+              {t("checkout.guestSubtitle")}
             </p>
           </div>
 
@@ -382,7 +389,7 @@ function CheckoutHotelContent() {
                 htmlFor="contactEmail"
                 className="text-xs font-semibold text-[#0F172A]"
               >
-                Contact email
+                {t("checkout.contactEmail")}
               </label>
               <input
                 id="contactEmail"
@@ -390,7 +397,7 @@ function CheckoutHotelContent() {
                 required
                 value={contactEmail}
                 onChange={(e) => setContactEmail(e.target.value)}
-                placeholder="you@example.com"
+                placeholder={t("auth.emailPlaceholder")}
                 className="rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0B3B59] focus:bg-white focus:outline-none"
               />
             </div>
@@ -400,7 +407,7 @@ function CheckoutHotelContent() {
                 htmlFor="contactPhone"
                 className="text-xs font-semibold text-[#0F172A]"
               >
-                Phone number
+                {t("checkout.phoneNumber")}
               </label>
               <input
                 id="contactPhone"
@@ -408,7 +415,7 @@ function CheckoutHotelContent() {
                 required
                 value={contactPhone}
                 onChange={(e) => setContactPhone(e.target.value)}
-                placeholder="+1 555 010 2030"
+                placeholder="+90 555 010 2030"
                 className="rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0B3B59] focus:bg-white focus:outline-none"
               />
             </div>
@@ -418,15 +425,10 @@ function CheckoutHotelContent() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-display text-lg font-bold text-[#0F172A] tabular-nums">
-                  Guests ({guests.length} / {maxGuests} listed)
+                  {t("checkout.guestsListed", { count: guests.length, max: maxGuests })}
                 </h2>
                 <p className="text-xs text-[#526074] tabular-nums">
-                  Up to {maxGuests} {maxGuests === 1 ? "guest" : "guests"} for this stay ({stayAdults}{" "}
-                  {stayAdults === 1 ? "adult" : "adults"}
-                  {stayChildren > 0
-                    ? `, ${stayChildren} ${stayChildren === 1 ? "child" : "children"}`
-                    : ""}
-                  ).
+                  {t("checkout.guestsHint", { max: maxGuests, adults: stayAdults, childrenPart })}
                 </p>
               </div>
               <button
@@ -436,7 +438,7 @@ function CheckoutHotelContent() {
                 className="inline-flex items-center gap-1.5 rounded-xl border border-[#E4E8EE] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B3B59] hover:bg-[#F7F8FA] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
-                <span>Add guest</span>
+                <span>{t("checkout.addGuest")}</span>
               </button>
             </div>
 
@@ -447,7 +449,7 @@ function CheckoutHotelContent() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-[#526074]">
-                    {index === 0 ? "Primary guest" : `Guest ${index + 1}`}
+                    {index === 0 ? t("checkout.primaryGuest") : t("checkout.guestN", { n: index + 1 })}
                   </span>
                   <div className="flex flex-wrap items-center gap-3">
                     {savedTravelers.length > 0 && (
@@ -467,7 +469,7 @@ function CheckoutHotelContent() {
                         }}
                         className="rounded-lg border border-[#E4E8EE] bg-white px-2 py-1 text-[11px] font-medium text-[#0B3B59] focus:border-[#0B3B59] focus:outline-none"
                       >
-                        <option value="">Fill from saved...</option>
+                        <option value="">{t("checkout.fillFromSaved")}</option>
                         {savedTravelers.map((st) => (
                           <option key={st.id} value={st.id}>
                             {st.firstName} {st.lastName} (
@@ -483,7 +485,7 @@ function CheckoutHotelContent() {
                         className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:underline cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
-                        <span>Remove</span>
+                        <span>{t("common.remove")}</span>
                       </button>
                     )}
                   </div>
@@ -493,7 +495,7 @@ function CheckoutHotelContent() {
                   <input
                     type="text"
                     required
-                    placeholder="First name"
+                    placeholder={t("checkout.firstName")}
                     value={guest.firstName}
                     onChange={(e) =>
                       updateGuest(index, { firstName: e.target.value })
@@ -503,7 +505,7 @@ function CheckoutHotelContent() {
                   <input
                     type="text"
                     required
-                    placeholder="Last name"
+                    placeholder={t("checkout.lastName")}
                     value={guest.lastName}
                     onChange={(e) =>
                       updateGuest(index, { lastName: e.target.value })
@@ -512,7 +514,7 @@ function CheckoutHotelContent() {
                   />
                   <input
                     type="email"
-                    placeholder="Email (optional)"
+                    placeholder={t("checkout.emailOptional")}
                     value={guest.email ?? ""}
                     onChange={(e) =>
                       updateGuest(index, { email: e.target.value })
@@ -529,13 +531,12 @@ function CheckoutHotelContent() {
                   <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
                   <p className="leading-relaxed">
                     <span className="font-semibold tabular-nums">
-                      {maxGuests - guests.length} additional{" "}
-                      {maxGuests - guests.length === 1 ? "guest" : "guests"} not
-                      listed.
+                      {t("checkout.unlistedGuests", {
+                        count: maxGuests - guests.length,
+                        unit: maxGuests - guests.length === 1 ? "guest" : "guests",
+                      })}
                     </span>{" "}
-                    Only the primary guest is required now. Your total covers
-                    all {maxGuests} selected guests — you can add names now or
-                    provide them at check-in.
+                    {t("checkout.unlistedGuestsDesc", { max: maxGuests })}
                   </p>
                 </div>
                 <button
@@ -543,7 +544,7 @@ function CheckoutHotelContent() {
                   onClick={addGuest}
                   className="shrink-0 font-semibold text-[#0B3B59] hover:underline cursor-pointer"
                 >
-                  Add guest
+                  {t("checkout.addGuest")}
                 </button>
               </div>
             )}
@@ -554,14 +555,14 @@ function CheckoutHotelContent() {
               htmlFor="specialRequests"
               className="text-xs font-semibold text-[#0F172A]"
             >
-              Special requests (optional)
+              {t("checkout.specialRequests")}
             </label>
             <textarea
               id="specialRequests"
               rows={3}
               value={specialRequests}
               onChange={(e) => setSpecialRequests(e.target.value)}
-              placeholder="Late arrival, quiet floor, crib preference..."
+              placeholder={t("checkout.hotelRequestsPlaceholder")}
               className="rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0B3B59] focus:bg-white focus:outline-none"
             />
           </div>
@@ -572,14 +573,14 @@ function CheckoutHotelContent() {
             className="flex items-center justify-center gap-2 rounded-xl bg-[#0B3B59] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#082D45] disabled:opacity-60 cursor-pointer"
           >
             {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            <span>Continue to payment</span>
+            <span>{t("checkout.continueToPayment")}</span>
           </button>
         </form>
 
         <aside className="h-fit rounded-2xl border border-[#E4E8EE] bg-white p-6 flex flex-col gap-4 lg:sticky lg:top-24">
           <div>
             <p className="text-xs font-semibold text-[#526074]">
-              Reservation summary
+              {t("checkout.reservationSummary")}
             </p>
             <h2 className="mt-0.5 font-display text-lg font-bold text-[#0F172A]">
               {hotel.name}
@@ -591,34 +592,35 @@ function CheckoutHotelContent() {
 
           <div className="flex flex-col gap-2 border-t border-[#E4E8EE] pt-4 text-xs text-[#0F172A]">
             <div className="flex justify-between gap-2">
-              <span className="text-[#526074]">Room</span>
+              <span className="text-[#526074]">{t("checkout.room")}</span>
               <span className="font-semibold text-right">
                 {selectedOffer.roomTypeName}
               </span>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-[#526074]">Rate plan</span>
+              <span className="text-[#526074]">{t("checkout.ratePlan")}</span>
               <span className="font-semibold text-right">
                 {selectedOffer.ratePlanName}
               </span>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-[#526074]">Meal plan</span>
+              <span className="text-[#526074]">{t("checkout.mealPlan")}</span>
               <span className="font-semibold text-right">
                 {getMealPlanText(selectedOffer.mealPlan)}
               </span>
             </div>
             <div className="flex justify-between gap-2 tabular-nums">
-              <span className="text-[#526074]">Dates</span>
+              <span className="text-[#526074]">{t("checkout.dates")}</span>
               <span className="font-semibold text-right">
-                {stayCheckIn} to {stayCheckOut}
+                {stayCheckIn} — {stayCheckOut}
               </span>
             </div>
             <div className="flex justify-between gap-2 tabular-nums">
-              <span className="text-[#526074]">Occupancy</span>
+              <span className="text-[#526074]">{t("checkout.occupancy")}</span>
               <span className="font-semibold text-right">
-                {stayAdults} adults, {stayChildren} children, {stayRooms}{" "}
-                {stayRooms === 1 ? "room" : "rooms"}
+                {stayAdults} {t("hotelSearch.adultMany")}, {stayChildren}{" "}
+                {t("hotelSearch.childMany")}, {stayRooms}{" "}
+                {t("hotelSearch.roomMany")}
               </span>
             </div>
           </div>
@@ -657,26 +659,24 @@ function CheckoutHotelContent() {
 
           <div className="flex flex-col gap-1.5 border-t border-[#E4E8EE] pt-4 text-sm tabular-nums">
             <div className="flex justify-between text-[#526074]">
-              <span>Room subtotal</span>
-              <span>
-                {selectedOffer.baseSubtotal.amount}{" "}
-                {selectedOffer.baseSubtotal.currency}
-              </span>
+              <span>{t("checkout.roomSubtotal")}</span>
+              <span>{formatPrice(selectedOffer.baseSubtotal)}</span>
             </div>
             <div className="flex justify-between text-[#526074]">
-              <span>Taxes & fees</span>
-              <span>
-                {selectedOffer.taxesAndFees.amount}{" "}
-                {selectedOffer.taxesAndFees.currency}
-              </span>
+              <span>{t("checkout.taxesAndFees")}</span>
+              <span>{formatPrice(selectedOffer.taxesAndFees)}</span>
             </div>
             <div className="mt-2 flex justify-between border-t border-[#E4E8EE] pt-3 font-display text-base font-bold text-[#0F172A]">
-              <span>Total</span>
-              <span>
-                {selectedOffer.totalPrice.amount}{" "}
-                {selectedOffer.totalPrice.currency}
-              </span>
+              <span>{t("checkout.total")}</span>
+              <span>{formatPrice(selectedOffer.totalPrice)}</span>
             </div>
+            {currency !== selectedOffer.totalPrice.currency && (
+              <p className="text-[11px] text-[#526074] text-right">
+                {t("checkout.originalCharge", {
+                  amount: `${selectedOffer.totalPrice.amount.toFixed(2)} ${selectedOffer.totalPrice.currency}`,
+                })}
+              </p>
+            )}
           </div>
         </aside>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { addUtcDays, DatePicker } from "@/components/DatePicker";
+import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { BedDouble, Check, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -28,40 +29,6 @@ interface RoomOffersSectionProps {
   todayUtc: string;
 }
 
-function getMealPlanLabel(mealPlan: MealPlan): string {
-  switch (mealPlan) {
-    case MealPlan.RoomOnly:
-      return "Room only";
-    case MealPlan.BreakfastIncluded:
-      return "Breakfast included";
-    case MealPlan.HalfBoard:
-      return "Half board";
-    case MealPlan.FullBoard:
-      return "Full board";
-    case MealPlan.AllInclusive:
-      return "All-inclusive";
-    default:
-      return "Standard plan";
-  }
-}
-
-function getCancellationLabel(policy: CancellationPolicy): string {
-  switch (policy.type) {
-    case CancellationType.FreeCancellation:
-      return policy.freeCancellationDaysBeforeCheckIn != null
-        ? `Free cancellation up to ${policy.freeCancellationDaysBeforeCheckIn} days before check-in`
-        : "Free cancellation";
-    case CancellationType.PartialRefund:
-      return policy.penaltyPercentage != null
-        ? `Partial refund (${policy.penaltyPercentage}% fee)`
-        : "Partial refund";
-    case CancellationType.NonRefundable:
-      return "Non-refundable";
-    default:
-      return "Standard policy";
-  }
-}
-
 export default function RoomOffersSection({
   roomTypes,
   offers,
@@ -71,6 +38,41 @@ export default function RoomOffersSection({
 }: RoomOffersSectionProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const { t, formatPrice } = usePreferences();
+
+  const getMealPlanLabel = (mealPlan: MealPlan): string => {
+    switch (mealPlan) {
+      case MealPlan.RoomOnly:
+        return t("hotels.mealRoomOnly");
+      case MealPlan.BreakfastIncluded:
+        return t("hotels.mealBreakfast");
+      case MealPlan.HalfBoard:
+        return t("hotels.mealHalfBoard");
+      case MealPlan.FullBoard:
+        return t("hotels.mealFullBoard");
+      case MealPlan.AllInclusive:
+        return t("hotels.mealAllInclusive");
+      default:
+        return t("hotels.mealRoomOnly");
+    }
+  };
+
+  const getCancellationLabel = (policy: CancellationPolicy): string => {
+    switch (policy.type) {
+      case CancellationType.FreeCancellation:
+        return policy.freeCancellationDaysBeforeCheckIn != null
+          ? t("hotels.freeCancelDays", { days: policy.freeCancellationDaysBeforeCheckIn })
+          : t("hotels.freeCancellation");
+      case CancellationType.PartialRefund:
+        return policy.penaltyPercentage != null
+          ? t("hotels.partialRefundFee", { fee: policy.penaltyPercentage })
+          : t("hotels.partialRefundFee", { fee: 50 });
+      case CancellationType.NonRefundable:
+        return t("hotels.nonRefundable");
+      default:
+        return t("hotels.nonRefundable");
+    }
+  };
 
   const initialKey = JSON.stringify(initialParams);
   const [prevInitialKey, setPrevInitialKey] = useState(initialKey);
@@ -95,17 +97,17 @@ export default function RoomOffersSection({
     const minDate = todayUtc || getDefaultDateRange().checkIn;
 
     if (!isValidDateString(checkIn) || !isValidDateString(checkOut)) {
-      toast.error("Please select valid check-in and check-out dates.");
+      toast.error(t("hotelSearch.errDates"));
       return;
     }
 
     if (checkIn < minDate) {
-      toast.error("Check-in date cannot be in the past.");
+      toast.error(t("hotelSearch.errPastCheckIn"));
       return;
     }
 
     if (checkOut <= checkIn) {
-      toast.error("Check-out date must be after check-in date.");
+      toast.error(t("hotelSearch.errOrder"));
       return;
     }
 
@@ -115,7 +117,7 @@ export default function RoomOffersSection({
         86_400_000,
     );
     if (nights > 30) {
-      toast.error("Maximum stay duration is 30 nights.");
+      toast.error(t("hotelSearch.errMaxNights"));
       return;
     }
 
@@ -127,7 +129,7 @@ export default function RoomOffersSection({
       rooms < 1 ||
       rooms > 10
     ) {
-      toast.error("Please enter valid guest and room counts.");
+      toast.error(t("hotelSearch.errAdults"));
       return;
     }
 
@@ -159,7 +161,7 @@ export default function RoomOffersSection({
       >
         <DatePicker
           id="offer-checkin"
-          label="Check-in"
+          label={t("hotelSearch.checkIn")}
           variant="compact"
           value={checkIn}
           minDate={todayUtc || undefined}
@@ -175,7 +177,7 @@ export default function RoomOffersSection({
 
         <DatePicker
           id="offer-checkout"
-          label="Check-out"
+          label={t("hotelSearch.checkOut")}
           variant="compact"
           value={checkOut}
           minDate={
@@ -195,7 +197,7 @@ export default function RoomOffersSection({
             htmlFor="offer-adults"
             className="text-[11px] font-semibold text-[#526074]"
           >
-            Adults
+            {t("hotelSearch.adults")}
           </label>
           <input
             id="offer-adults"
@@ -213,7 +215,7 @@ export default function RoomOffersSection({
             htmlFor="offer-children"
             className="text-[11px] font-semibold text-[#526074]"
           >
-            Children
+            {t("hotelSearch.children")}
           </label>
           <input
             id="offer-children"
@@ -233,7 +235,7 @@ export default function RoomOffersSection({
             htmlFor="offer-rooms"
             className="text-[11px] font-semibold text-[#526074]"
           >
-            Rooms
+            {t("hotelSearch.rooms")}
           </label>
           <input
             id="offer-rooms"
@@ -250,7 +252,7 @@ export default function RoomOffersSection({
           type="submit"
           className="col-span-2 rounded-xl bg-[#0B3B59] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#082D45] cursor-pointer sm:col-span-1"
         >
-          Update prices
+          {t("hotels.updatePrices")}
         </button>
       </form>
 
@@ -260,7 +262,7 @@ export default function RoomOffersSection({
         </div>
       ) : offers.length === 0 ? (
         <div className="rounded-2xl border border-[#E4E8EE] bg-[#F7F8FA] p-6 text-sm text-[#526074]">
-          No room offers are available for the selected dates and guest count.
+          {t("hotels.noRoomOffers")}
         </div>
       ) : (
         <div className="flex flex-col gap-5">
@@ -285,7 +287,7 @@ export default function RoomOffersSection({
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <Users className="h-3.5 w-3.5 text-[#0B3B59]" />
-                        Up to {room.maxTotalGuests} guests
+                        {t("hotels.upToGuests", { count: room.maxTotalGuests })}
                       </span>
                       {room.sizeSqm && (
                         <span className="tabular-nums">{room.sizeSqm} m²</span>
@@ -353,10 +355,9 @@ export default function RoomOffersSection({
                               {getCancellationLabel(offer.cancellationPolicy)}
                             </span>
                             <span className="text-[#526074] tabular-nums">
-                              {offer.availableRoomCount}{" "}
                               {offer.availableRoomCount === 1
-                                ? "room left"
-                                : "rooms left"}
+                                ? t("hotels.roomsLeftOne", { count: offer.availableRoomCount })
+                                : t("hotels.roomsLeftMany", { count: offer.availableRoomCount })}
                             </span>
                           </div>
                         </div>
@@ -364,16 +365,15 @@ export default function RoomOffersSection({
                         <div className="flex items-center justify-between gap-5 sm:justify-end">
                           <div className="text-left sm:text-right tabular-nums">
                             <p className="text-xs text-[#526074]">
-                              {offer.nightlyPrice.amount}{" "}
-                              {offer.nightlyPrice.currency} / night
+                              {formatPrice(offer.nightlyPrice)} {t("hotels.perNight")}
                             </p>
                             <p className="font-display text-lg font-bold text-[#0F172A]">
-                              {offer.totalPrice.amount}{" "}
-                              {offer.totalPrice.currency}
+                              {formatPrice(offer.totalPrice)}
                             </p>
                             <p className="text-[11px] text-[#526074]">
-                              Includes {offer.taxesAndFees.amount}{" "}
-                              {offer.taxesAndFees.currency} taxes & fees
+                              {t("hotels.includesTaxes", {
+                                amount: formatPrice(offer.taxesAndFees),
+                              })}
                             </p>
                           </div>
 
@@ -381,7 +381,7 @@ export default function RoomOffersSection({
                             href={`/checkout/hotel?${checkoutParams.toString()}`}
                             className="shrink-0 rounded-xl bg-[#0B3B59] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#082D45] whitespace-nowrap"
                           >
-                            Reserve
+                            {t("hotels.reserve")}
                           </Link>
                         </div>
                       </div>

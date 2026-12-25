@@ -2,6 +2,7 @@
 
 import { AuthFormSkeleton } from "@/components/Skeleton";
 import { useAuth } from "@/features/auth/AuthContext";
+import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { ApiError } from "@/lib/api-client";
 import { Compass, Loader2, X } from "lucide-react";
 import Link from "next/link";
@@ -21,6 +22,7 @@ function RegisterForm() {
   const redirect = getSafeRedirect(searchParams.get("redirect"));
 
   const { register } = useAuth();
+  const { t } = usePreferences();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -37,7 +39,7 @@ function RegisterForm() {
 
     try {
       if (password !== confirmPassword) {
-        const msg = "Passwords do not match.";
+        const msg = t("auth.passwordsMismatch");
         setGeneralError(msg);
         toast.error(msg);
         return;
@@ -45,7 +47,7 @@ function RegisterForm() {
 
       await register({ email, password });
 
-      toast.success("Account created successfully.");
+      toast.success(t("auth.accountCreatedToast"));
       window.location.assign(redirect);
     } catch (err) {
       if (err instanceof ApiError) {
@@ -58,7 +60,7 @@ function RegisterForm() {
           toast.error(err.message);
         }
       } else {
-        const msg = "Unexpected error while creating your account.";
+        const msg = t("auth.registerUnexpectedError");
         setGeneralError(msg);
         toast.error(msg);
       }
@@ -71,8 +73,8 @@ function RegisterForm() {
     <>
       <Link
         href="/"
-        title="Back to Voyago"
-        aria-label="Back to home"
+        title={t("common.backHome")}
+        aria-label={t("common.backHome")}
         className="absolute right-4 top-4 rounded-full p-2 text-[#526074] transition-colors hover:bg-[#F7F8FA] hover:text-[#0F172A]"
       >
         <X className="h-4 w-4" />
@@ -86,10 +88,10 @@ function RegisterForm() {
         </div>
         
         <h1 className="font-display text-2xl font-bold text-[#0F172A]">
-          Create your Voyago account
+          {t("auth.registerTitle")}
         </h1>
         <p className="text-sm text-[#526074]">
-          Book stays and keep all your reservations in one place.
+          {t("auth.registerSubtitle")}
         </p>
       </div>
 
@@ -105,7 +107,7 @@ function RegisterForm() {
             className="text-xs font-semibold text-[#0F172A]"
             htmlFor="email"
           >
-            Email
+            {t("auth.email")}
           </label>
           <input
             className="rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0B3B59] focus:bg-white focus:outline-none"
@@ -114,7 +116,7 @@ function RegisterForm() {
             name="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            placeholder={t("auth.emailPlaceholder")}
             required
           />
           {fieldErrors.Email && (
@@ -129,7 +131,7 @@ function RegisterForm() {
             className="text-xs font-semibold text-[#0F172A]"
             htmlFor="password"
           >
-            Password
+            {t("auth.password")}
           </label>
           <input
             className="rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0B3B59] focus:bg-white focus:outline-none"
@@ -138,7 +140,7 @@ function RegisterForm() {
             name="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Create a password"
+            placeholder={t("auth.createPasswordPlaceholder")}
             required
           />
           {fieldErrors.Password && (
@@ -153,7 +155,7 @@ function RegisterForm() {
             className="text-xs font-semibold text-[#0F172A]"
             htmlFor="password-confirm"
           >
-            Confirm password
+            {t("auth.confirmPassword")}
           </label>
           <input
             className="rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0B3B59] focus:bg-white focus:outline-none"
@@ -162,7 +164,7 @@ function RegisterForm() {
             name="password-confirm"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            placeholder="Re-enter your password"
+            placeholder={t("auth.confirmPasswordPlaceholder")}
             required
           />
         </div>
@@ -175,21 +177,21 @@ function RegisterForm() {
           {isLoading ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Creating account...</span>
+              <span>{t("auth.creatingAccount")}</span>
             </>
           ) : (
-            <span>Create account</span>
+            <span>{t("nav.createAccount")}</span>
           )}
         </button>
       </form>
 
       <div className="mt-5 text-center text-xs text-[#526074]">
-        Already have an account?{" "}
+        {t("auth.haveAccount")}{" "}
         <Link
           href={`/login${redirect !== "/dashboard" ? `?redirect=${encodeURIComponent(redirect)}` : ""}`}
           className="font-semibold text-[#0B3B59] hover:underline"
         >
-          Sign in
+          {t("nav.signIn")}
         </Link>
       </div>
     </>

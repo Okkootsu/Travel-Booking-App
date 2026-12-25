@@ -12,6 +12,7 @@ import {
   parseHotelsSearchParams,
 } from "@/features/hotels/search-params";
 import { HotelSearchItem } from "@/features/hotels/types";
+import { T } from "@/features/preferences/TranslatedText";
 import { ApiError } from "@/lib/api-client";
 import { PagedResult } from "@/types";
 import Link from "next/link";
@@ -64,14 +65,30 @@ export async function HotelsData({ searchParams }: HotelsPageProps) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h1 className="font-display text-xl font-bold text-[#0F172A]">
-                {filters.destination
-                  ? `Stays in ${filters.destination}`
-                  : "Available stays"}
+                {filters.destination ? (
+                  <T
+                    k="hotels.staysIn"
+                    vars={{ destination: filters.destination }}
+                  />
+                ) : (
+                  <T k="hotels.availableStays" />
+                )}
               </h1>
               <p className="text-xs text-[#526074] tabular-nums">
-                {hotelsData
-                  ? `Showing ${hotelsData.items.length} of ${hotelsData.totalCount} properties • ${filters.checkIn} to ${filters.checkOut}`
-                  : `${filters.checkIn} to ${filters.checkOut}`}
+                {hotelsData ? (
+                  <>
+                    <T
+                      k="hotels.showingCount"
+                      vars={{
+                        shown: hotelsData.items.length,
+                        total: hotelsData.totalCount,
+                      }}
+                    />
+                    {` • ${filters.checkIn} — ${filters.checkOut}`}
+                  </>
+                ) : (
+                  `${filters.checkIn} — ${filters.checkOut}`
+                )}
               </p>
             </div>
           </div>
@@ -93,16 +110,16 @@ export async function HotelsData({ searchParams }: HotelsPageProps) {
           ) : (
             <div className="rounded-2xl border border-[#E4E8EE] bg-[#F7F8FA] p-10 text-center">
               <p className="font-display text-base font-bold text-[#0F172A]">
-                No stays match your current filters
+                <T k="hotels.noResultsTitle" />
               </p>
               <p className="mt-1 text-sm text-[#526074]">
-                Try broadening your price range, clearing amenities, or choosing different dates.
+                <T k="hotels.noResultsHint" />
               </p>
               <Link
                 href="/hotels"
                 className="mt-4 inline-flex rounded-xl bg-[#0B3B59] px-4 py-2 text-xs font-semibold text-white hover:bg-[#082D45]"
               >
-                Reset search & filters
+                <T k="hotels.resetSearchFilters" />
               </Link>
             </div>
           )}
