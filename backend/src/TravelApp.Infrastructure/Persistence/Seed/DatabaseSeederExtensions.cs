@@ -21,4 +21,13 @@ public static class DatabaseSeederExtensions
         var seeder = scope.ServiceProvider.GetRequiredService<FlightCatalogDataSeeder>();
         await seeder.SeedAsync(cancellationToken);
     }
+
+    public static async Task SeedAdminUserAsync(
+        this IServiceProvider serviceProvider,
+        CancellationToken cancellationToken = default)
+    {
+        await using var scope = serviceProvider.CreateAsyncScope();
+        var seeder = scope.ServiceProvider.GetRequiredService<AdminUserDataSeeder>();
+        await seeder.SeedAsync(cancellationToken);
+    }
 }

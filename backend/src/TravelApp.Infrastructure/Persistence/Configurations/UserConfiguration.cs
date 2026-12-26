@@ -49,6 +49,10 @@ namespace TravelApp.Infrastructure.Persistence.Configurations
                 .IsRequired()
                 .HasMaxLength(3)
                 .HasDefaultValue("USD");
+
+            builder.Property(u => u.IsActive)
+                .IsRequired()
+                .HasDefaultValue(true);
         }
     }
 }

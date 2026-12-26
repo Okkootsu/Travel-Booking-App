@@ -36,6 +36,7 @@ dist/
 .env
 .env*.local
 *tsconfig.tsbuildinfo
+next-env.d.ts
 
 ## OS Specific
 .DS_Store

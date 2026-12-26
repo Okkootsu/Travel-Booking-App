@@ -32,8 +32,11 @@ namespace TravelApp.Infrastructure
             services.AddScoped<ISavedPassengerRepository, SavedPassengerRepository>();
             services.AddScoped<IWishlistRepository, WishlistRepository>();
             services.AddScoped<IReviewRepository, ReviewRepository>();
+            services.AddScoped<IAdminReadRepository, AdminReadRepository>();
+            services.AddScoped<IAdminCatalogRepository, AdminCatalogRepository>();
             services.AddScoped<AccommodationDataSeeder>();
             services.AddScoped<FlightCatalogDataSeeder>();
+            services.AddScoped<AdminUserDataSeeder>();
 
             var hotelProviderMode = configuration["HotelProvider:Mode"] ?? "Mock";
             if (!string.Equals(hotelProviderMode, "Mock", StringComparison.OrdinalIgnoreCase))

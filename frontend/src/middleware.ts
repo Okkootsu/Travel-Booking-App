@@ -5,8 +5,11 @@ export function middleware(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl;
 
+  const isAdminRoute = pathname.startsWith("/admin");
   const isProtected =
-    pathname.startsWith("/dashboard") || pathname.startsWith("/checkout");
+    isAdminRoute ||
+    pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/checkout");
 
   if (isProtected && !token) {
     const loginUrl = new URL("/login", request.url);
@@ -14,9 +17,23 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
+  if (isAdminRoute) {
+    const rawUser = request.cookies.get("travelapp_user")?.value;
+    if (rawUser) {
+      try {
+        const parsed = JSON.parse(rawUser) as { role?: string };
+        if (parsed.role !== "Admin") {
+          return NextResponse.redirect(new URL("/dashboard", request.url));
+        }
+      } catch {
+        return NextResponse.redirect(new URL("/dashboard", request.url));
+      }
+    }
+  }
+
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/checkout/:path*"],
+  matcher: ["/dashboard/:path*", "/checkout/:path*", "/admin/:path*"],
 };

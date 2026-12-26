@@ -59,6 +59,15 @@ public class Hotel : AggregateRoot
             checkOutTime ?? new TimeOnly(12, 0));
     }
 
+    public void ChangeDestination(Guid destinationId)
+    {
+        if (destinationId == Guid.Empty)
+            throw new DomainException("DestinationId is required.");
+
+        DestinationId = destinationId;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
     public void UpdateDetails(
         string name,
         string slug,

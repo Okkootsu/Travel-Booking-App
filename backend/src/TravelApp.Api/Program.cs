@@ -100,6 +100,7 @@ if (app.Environment.IsDevelopment())
 {
     await app.Services.SeedAccommodationDataAsync();
     await app.Services.SeedFlightCatalogDataAsync();
+    await app.Services.SeedAdminUserAsync();
     app.UseSwagger();
     app.UseSwaggerUI();
 }

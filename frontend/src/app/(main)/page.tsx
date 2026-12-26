@@ -1,75 +1,166 @@
 import { HeroSearchTabs } from "@/components/HeroSearchTabs";
 import { SearchBarSkeleton } from "@/components/Skeleton";
+import { hotelsApi } from "@/features/hotels/api";
+import { DestinationListItem } from "@/features/hotels/types";
 import {
   LocalizedCity,
   LocalizedCountry,
   T,
 } from "@/features/preferences/TranslatedText";
-import { CalendarCheck2, ShieldCheck, Sparkles } from "lucide-react";
+import { CalendarCheck2, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 const HERO_IMAGE_URL =
   "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1800&q=80";
 
-const FEATURED_DESTINATIONS = [
+const FALLBACK_FEATURED_DESTINATIONS: Array<{
+  name: string;
+  country: string;
+  slug: string;
+  imageUrl: string | null;
+}> = [
   {
     name: "Istanbul",
     country: "Turkey",
     slug: "istanbul",
-    image:
+    imageUrl:
       "https://images.unsplash.com/photo-1524231757912-21f4fe3a7200?auto=format&fit=crop&w=900&q=80",
   },
   {
     name: "Rome",
     country: "Italy",
     slug: "rome",
-    image:
+    imageUrl:
       "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=900&q=80",
   },
   {
     name: "Paris",
     country: "France",
     slug: "paris",
-    image:
+    imageUrl:
       "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=900&q=80",
   },
   {
     name: "London",
     country: "United Kingdom",
     slug: "london",
-    image:
+    imageUrl:
       "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=900&q=80",
   },
   {
     name: "Barcelona",
     country: "Spain",
     slug: "barcelona",
-    image:
+    imageUrl:
       "https://images.unsplash.com/photo-1583422409516-2895a77efded?auto=format&fit=crop&w=900&q=80",
   },
   {
     name: "Dubai",
     country: "United Arab Emirates",
     slug: "dubai",
-    image:
+    imageUrl:
       "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=900&q=80",
   },
   {
     name: "Tokyo",
     country: "Japan",
     slug: "tokyo",
-    image:
+    imageUrl:
       "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=900&q=80",
   },
   {
     name: "New York",
     country: "United States",
     slug: "new-york",
-    image:
+    imageUrl:
       "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=900&q=80",
   },
 ];
+
+function FeaturedDestinationsSkeleton() {
+  return (
+    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {Array.from({ length: 8 }).map((_, idx) => (
+        <div
+          key={idx}
+          className="overflow-hidden rounded-2xl border border-[#E4E8EE] bg-white"
+        >
+          <div className="aspect-[4/3] w-full animate-pulse bg-[#E4E8EE]" />
+          <div className="space-y-2 p-4">
+            <div className="h-4 w-28 animate-pulse rounded bg-[#E4E8EE]" />
+            <div className="h-3 w-20 animate-pulse rounded bg-[#F1F5F9]" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+async function FeaturedDestinationsGrid() {
+  await connection();
+
+  let destinations: Pick<
+    DestinationListItem,
+    "name" | "country" | "slug" | "imageUrl"
+  >[] = [];
+  let fetchFailed = false;
+
+  try {
+    destinations = await hotelsApi.getDestinations({
+      featuredOnly: true,
+      limit: 12,
+    });
+  } catch (error) {
+    fetchFailed = true;
+    console.error("Error fetching featured destinations:", error);
+  }
+
+  const items = fetchFailed ? FALLBACK_FEATURED_DESTINATIONS : destinations;
+
+  if (items.length === 0) {
+    return (
+      <div className="rounded-2xl border border-dashed border-[#E4E8EE] bg-[#F7F8FA] px-6 py-10 text-center text-sm text-[#526074]">
+        <T k="home.noFeaturedDestinations" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {items.map((destination) => (
+        <Link
+          key={destination.slug}
+          href={`/hotels?destination=${destination.slug}`}
+          className="group overflow-hidden rounded-2xl border border-[#E4E8EE] bg-white transition-colors hover:border-[#0B3B59]/40"
+        >
+          <div className="aspect-[4/3] w-full overflow-hidden bg-[#F7F8FA]">
+            {destination.imageUrl ? (
+              <img
+                src={destination.imageUrl}
+                alt={`${destination.name}, ${destination.country}`}
+                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-[#0B3B59]/8 text-[#0B3B59]/60">
+                <MapPin className="h-8 w-8" />
+              </div>
+            )}
+          </div>
+          <div className="p-4">
+            <h3 className="font-display text-base font-bold text-[#0F172A]">
+              <LocalizedCity name={destination.name} />
+            </h3>
+            <p className="text-xs text-[#526074]">
+              <LocalizedCountry name={destination.country} />
+            </p>
+          </div>
+        </Link>
+      ))}
+    </div>
+  );
+}
 
 export default function Home() {
   return (
@@ -119,31 +210,9 @@ export default function Home() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURED_DESTINATIONS.map((destination) => (
-            <Link
-              key={destination.slug}
-              href={`/hotels?destination=${destination.slug}`}
-              className="group overflow-hidden rounded-2xl border border-[#E4E8EE] bg-white transition-colors hover:border-[#0B3B59]/40"
-            >
-              <div className="aspect-[4/3] w-full overflow-hidden bg-[#F7F8FA]">
-                <img
-                  src={destination.image}
-                  alt={`${destination.name}, ${destination.country}`}
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                />
-              </div>
-              <div className="p-4">
-                <h3 className="font-display text-base font-bold text-[#0F172A]">
-                  <LocalizedCity name={destination.name} />
-                </h3>
-                <p className="text-xs text-[#526074]">
-                  <LocalizedCountry name={destination.country} />
-                </p>
-              </div>
-            </Link>
-          ))}
-        </div>
+        <Suspense fallback={<FeaturedDestinationsSkeleton />}>
+          <FeaturedDestinationsGrid />
+        </Suspense>
       </section>
 
       <section className="mx-auto mt-16 w-full max-w-7xl px-4 sm:px-6 lg:px-8">
