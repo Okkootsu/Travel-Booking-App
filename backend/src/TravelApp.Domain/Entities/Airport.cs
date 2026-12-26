@@ -33,6 +33,15 @@ public class Airport : AggregateRoot
         IsActive = isActive;
     }
 
+    public void ChangeCity(Guid cityId)
+    {
+        if (cityId == Guid.Empty)
+            throw new DomainException("CityId is required.");
+
+        CityId = cityId;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
     public void UpdateDetails(
         string name,
         string iataCode,

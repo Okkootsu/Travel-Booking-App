@@ -17,6 +17,7 @@ namespace TravelApp.Domain.Entities
         public string? PhoneNumber { get; private set; }
         public DateOnly? DateOfBirth { get; private set; }
         public string PreferredCurrency { get; private set; } = "USD";
+        public bool IsActive { get; private set; } = true;
 
         private User() { }
 
@@ -26,6 +27,27 @@ namespace TravelApp.Domain.Entities
             PasswordHash = passwordHash;
             Role = role;
             PreferredCurrency = "USD";
+            IsActive = true;
+        }
+
+        public void ChangeRole(UserRole role)
+        {
+            if (!Enum.IsDefined(role))
+                throw new DomainException("Invalid user role.");
+
+            Role = role;
+            UpdatedAtUtc = DateTime.UtcNow;
+        }
+
+        public void SetActive(bool isActive)
+        {
+            IsActive = isActive;
+            if (!isActive)
+            {
+                RefreshToken = null;
+                RefreshTokenExpiryTimeUtc = null;
+            }
+            UpdatedAtUtc = DateTime.UtcNow;
         }
 
         public void SetRefreshToken(string refreshToken, DateTime expiryTimeUtc)

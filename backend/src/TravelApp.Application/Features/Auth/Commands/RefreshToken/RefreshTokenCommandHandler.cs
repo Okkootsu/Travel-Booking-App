@@ -31,6 +31,11 @@ namespace TravelApp.Application.Features.Auth.Commands.RefreshToken
                 throw new InvalidOperationException("Invalid or expired refresh token.");
             }
 
+            if (!user.IsActive)
+            {
+                throw new UnauthorizedAccessException("This account has been suspended.");
+            }
+
             var newAccessToken = _jwtTokenGenerator.GenerateAccessToken(user);
             var newRefreshToken = _jwtTokenGenerator.GenerateRefreshToken();
             var refreshTokenExpiresUtc = DateTime.UtcNow.AddDays(7);

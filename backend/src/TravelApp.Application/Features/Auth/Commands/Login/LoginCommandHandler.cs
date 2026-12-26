@@ -36,6 +36,11 @@ namespace TravelApp.Application.Features.Auth.Commands.Login
                 throw new InvalidOperationException("Invalid email or password.");
             }
 
+            if (!user.IsActive)
+            {
+                throw new UnauthorizedAccessException("This account has been suspended.");
+            }
+
             var accessToken = _jwtTokenGenerator.GenerateAccessToken(user);
             var refreshToken = _jwtTokenGenerator.GenerateRefreshToken();
             var refreshTokenExpiresUtc = DateTime.UtcNow.AddDays(7);

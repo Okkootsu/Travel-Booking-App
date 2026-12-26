@@ -6,7 +6,7 @@ import {
   SupportedCurrency,
 } from "@/features/preferences/currency";
 import { usePreferences } from "@/features/preferences/PreferencesContext";
-import { Building2, Globe, Heart, Plane, User as UserIcon } from "lucide-react";
+import { Building2, Globe, Heart, Plane, ShieldCheck, User as UserIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -118,6 +118,15 @@ export function Navbar() {
 
           {isAuthenticated && user ? (
             <div className="flex items-center gap-2">
+              {user.role === "Admin" && (
+                <Link
+                  href="/admin"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#0E7C7B]/30 bg-[#0E7C7B]/10 px-3 py-1.5 text-sm font-semibold text-[#0B3B59] transition-colors hover:bg-[#0E7C7B]/15"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#0E7C7B]" />
+                  <span>{t("nav.admin")}</span>
+                </Link>
+              )}
               <Link
                 href="/dashboard?tab=wishlist"
                 aria-label={t("nav.wishlist")}

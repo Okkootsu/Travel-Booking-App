@@ -118,7 +118,23 @@ internal static class ErrorLocalizer
         ["Review comment is required."] = "Yorum metni zorunludur.",
         ["Review title cannot exceed 120 characters."] = "Yorum başlığı en fazla 120 karakter olabilir.",
         ["Review comment cannot exceed 2000 characters."] = "Yorum metni en fazla 2000 karakter olabilir.",
-        ["Invalid passenger type."] = "Geçersiz yolcu türü."
+        ["Invalid passenger type."] = "Geçersiz yolcu türü.",
+
+        // Admin & Catalog
+        ["This account has been suspended."] = "Bu hesap askıya alınmıştır.",
+        ["You cannot demote or suspend your own admin account."] = "Kendi yönetici hesabınızın rolünü düşüremez veya askıya alamazsınız.",
+        ["Cannot remove or suspend the last active administrator."] = "Son aktif yöneticinin rolü düşürülemez veya hesabı askıya alınamaz.",
+        ["Invalid user role."] = "Geçersiz kullanıcı rolü.",
+        ["A hotel with this slug already exists."] = "Bu slug değerine sahip bir otel zaten mevcut.",
+        ["A destination with this slug already exists."] = "Bu slug değerine sahip bir destinasyon zaten mevcut.",
+        ["An airline with this IATA code already exists."] = "Bu IATA koduna sahip bir havayolu zaten mevcut.",
+        ["An airport with this IATA code already exists."] = "Bu IATA koduna sahip bir havalimanı zaten mevcut.",
+        ["Cannot publish a hotel without at least one active room type."] = "En az bir aktif oda tipi olmadan otel yayınlanamaz.",
+        ["Cannot publish a hotel without at least one image."] = "En az bir görsel olmadan otel yayınlanamaz.",
+        ["An active hotel must have at least one active room type."] = "Aktif bir otelin en az bir aktif oda tipi olmalıdır.",
+        ["Cannot remove the last active room type of an active hotel."] = "Aktif bir otelin son aktif oda tipi silinemez.",
+        ["Cannot remove the last image of an active hotel."] = "Aktif bir otelin son görseli silinemez.",
+        ["Target hotel status must be Active or Inactive."] = "Hedef otel durumu Aktif veya Pasif olmalıdır."
     };
 
     private static readonly Regex NotFoundRegex = new(
@@ -177,6 +193,9 @@ internal static class ErrorLocalizer
                 "Review" => "Yorum",
                 "SavedPassenger" => "Kayıtlı yolcu",
                 "WishlistItem" => "Favori öğesi",
+                "Airline" => "Havayolu",
+                "Airport" => "Havalimanı",
+                "City" => "Şehir",
                 _ => m.Groups[1].Value
             };
             return $"{entity} ({m.Groups[2].Value}) bulunamadı.";
