@@ -133,6 +133,54 @@ public class SearchHotelsQueryHandlerTests
         Assert.Equal(h3, result.Items[0].Id);
     }
 
+    [Fact]
+    public async Task Handle_ShouldPreserveAllAmenityCodesWithoutTruncatingAtFive()
+    {
+        var hotelId = Guid.NewGuid();
+        var amenities = new[]
+        {
+            "24h-front-desk", "airport-shuttle", "balcony", "bar-lounge",
+            "beachfront", "fitness-center", "free-wifi", "swimming-pool"
+        };
+
+        var candidate = new HotelCatalogCandidate(
+            hotelId,
+            Guid.NewGuid(),
+            "Antalya",
+            "antalya",
+            "Turkey",
+            "Coast Resort",
+            "coast-resort",
+            PropertyType.Resort,
+            5,
+            "Antalya",
+            "Lara",
+            36.85,
+            30.85,
+            2.5,
+            4.8m,
+            90,
+            "https://cdn.example.com/coast.jpg",
+            amenities);
+
+        var offers = new Dictionary<Guid, HotelLowestOfferSummary>
+        {
+            [hotelId] = new(hotelId, true, new MoneyDto(220m, "USD"), new MoneyDto(660m, "USD"), true)
+        };
+
+        var handler = new SearchHotelsQueryHandler(
+            new FakeHotelReadRepository([candidate]),
+            new FakeHotelOfferProvider(offers));
+
+        var result = await handler.Handle(
+            new SearchHotelsQuery("antalya", CheckIn, CheckOut, AmenityCodes: ["swimming-pool"]),
+            CancellationToken.None);
+
+        Assert.Single(result.Items);
+        Assert.Equal(amenities.Length, result.Items[0].HighlightAmenityCodes.Count);
+        Assert.Contains("swimming-pool", result.Items[0].HighlightAmenityCodes);
+    }
+
     private static HotelCatalogCandidate CreateCandidate(
         Guid id,
         string name,

@@ -1,8 +1,8 @@
+import { HotelCardAmenities } from "@/components/HotelCardAmenities";
 import { WishlistButton } from "@/components/WishlistButton";
 import { WishlistItemType } from "@/features/account/types";
 import { HotelSearchItem, PropertyType } from "@/features/hotels/types";
 import {
-  LocalizedAmenity,
   LocalizedCity,
   LocalizedCountry,
   Price,
@@ -32,9 +32,11 @@ function getPropertyTypeKey(type: PropertyType): TranslationKey {
 export default function HotelCard({
   hotel,
   searchQuery,
+  selectedAmenityCodes,
 }: {
   hotel: HotelSearchItem;
   searchQuery?: string;
+  selectedAmenityCodes?: string[];
 }) {
   const href = searchQuery
     ? `/hotels/${hotel.id}?${searchQuery}`
@@ -108,16 +110,10 @@ export default function HotelCard({
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {hotel.highlightAmenityCodes.slice(0, 3).map((amenity) => (
-            <span
-              key={amenity}
-              className="rounded-md border border-[#E4E8EE] bg-[#F7F8FA] px-2 py-0.5 text-[11px] font-medium text-[#526074]"
-            >
-              <LocalizedAmenity code={amenity} />
-            </span>
-          ))}
-        </div>
+        <HotelCardAmenities
+          amenityCodes={hotel.highlightAmenityCodes}
+          selectedAmenityCodes={selectedAmenityCodes}
+        />
 
         <div className="mt-auto flex items-end justify-between border-t border-[#E4E8EE] pt-3">
           <div className="flex items-center gap-2">

@@ -83,7 +83,7 @@ export function Navbar() {
                 onClick={() => setLocale("en")}
                 className={`cursor-pointer rounded px-1.5 py-0.5 transition-colors ${
                   locale === "en"
-                    ? "bg-white text-[#0B3B59] shadow-xs"
+                    ? "bg-white text-[#0B3B59] shadow-sm"
                     : "text-[#526074] hover:text-[#0F172A]"
                 }`}
               >
@@ -94,7 +94,7 @@ export function Navbar() {
                 onClick={() => setLocale("tr")}
                 className={`cursor-pointer rounded px-1.5 py-0.5 transition-colors ${
                   locale === "tr"
-                    ? "bg-white text-[#0B3B59] shadow-xs"
+                    ? "bg-white text-[#0B3B59] shadow-sm"
                     : "text-[#526074] hover:text-[#0F172A]"
                 }`}
               >
