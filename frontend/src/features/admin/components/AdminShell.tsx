@@ -67,6 +67,28 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileMenuRendered, setMobileMenuRendered] = useState(false);
+  const [mobileMenuClosing, setMobileMenuClosing] = useState(false);
+  const [prevMobileOpen, setPrevMobileOpen] = useState(false);
+
+  if (mobileMenuOpen !== prevMobileOpen) {
+    setPrevMobileOpen(mobileMenuOpen);
+    if (mobileMenuOpen) {
+      setMobileMenuRendered(true);
+      setMobileMenuClosing(false);
+    } else if (mobileMenuRendered) {
+      setMobileMenuClosing(true);
+    }
+  }
+
+  useEffect(() => {
+    if (!mobileMenuClosing) return;
+    const timer = window.setTimeout(() => {
+      setMobileMenuRendered(false);
+      setMobileMenuClosing(false);
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [mobileMenuClosing]);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -211,13 +233,21 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Mobile slide-over rail */}
-      {mobileMenuOpen && (
+      {mobileMenuRendered && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-[#0F172A]/40"
+            className={`fixed inset-0 bg-[#0F172A]/40 ${
+              mobileMenuClosing ? "voyago-backdrop-out" : "voyago-backdrop-in"
+            }`}
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-10 w-64 max-w-[85vw]">{sidebarContent}</aside>
+          <aside
+            className={`relative z-10 w-64 max-w-[85vw] ${
+              mobileMenuClosing ? "voyago-drawer-out-left" : "voyago-drawer-in-left"
+            }`}
+          >
+            {sidebarContent}
+          </aside>
         </div>
       )}
 

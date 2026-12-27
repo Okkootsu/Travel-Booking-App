@@ -219,7 +219,7 @@ export function FlightOfferCard({ offer, criteria }: FlightOfferCardProps) {
       </div>
 
       {expanded && (
-        <div className="border-t border-[#E4E8EE] bg-[#F7F8FA] p-5 space-y-5">
+        <div className="voyago-panel-reveal border-t border-[#E4E8EE] bg-[#F7F8FA] p-5 space-y-5">
           <div className="space-y-4">
             {offer.itineraries.map((itinerary) => (
               <div

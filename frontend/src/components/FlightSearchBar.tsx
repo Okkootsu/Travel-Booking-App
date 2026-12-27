@@ -429,7 +429,7 @@ export function FlightSearchBar({
           </button>
 
           {activePopover === "passengers" && (
-            <div className="absolute right-0 top-full z-50 mt-3 w-80 rounded-2xl border border-[#E4E8EE] bg-white p-4 shadow-xl shadow-slate-900/10">
+            <div className="voyago-panel-reveal absolute right-0 top-full z-50 mt-3 w-80 rounded-2xl border border-[#E4E8EE] bg-white p-4 shadow-xl shadow-slate-900/10">
               <div className="flex flex-col gap-3.5 text-sm">
                 <PassengerRow
                   title={t("flights.paxAdults")}

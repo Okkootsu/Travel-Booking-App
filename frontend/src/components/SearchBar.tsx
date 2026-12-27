@@ -275,7 +275,7 @@ export function SearchBar({
           </button>
 
           {activePopover === "guests" && (
-            <div className="absolute left-0 top-full z-50 mt-3 w-72 rounded-2xl border border-[#E4E8EE] bg-white p-4 shadow-xl shadow-slate-900/10">
+            <div className="voyago-panel-reveal absolute left-0 top-full z-50 mt-3 w-72 rounded-2xl border border-[#E4E8EE] bg-white p-4 shadow-xl shadow-slate-900/10">
               <div className="flex flex-col gap-3.5 text-sm">
                 <div className="flex items-center justify-between">
                   <div>

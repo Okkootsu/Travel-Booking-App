@@ -65,6 +65,7 @@ export function WishlistButton({
 
   const [savedFlag, setSavedFlag] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [justPopped, setJustPopped] = useState(false);
   const saved = isAuthenticated && user ? savedFlag : false;
 
   useEffect(() => {
@@ -110,6 +111,8 @@ export function WishlistButton({
         await wishlistApi.add({ itemType, targetId });
         set.add(targetKey);
         setSavedFlag(true);
+        setJustPopped(true);
+        window.setTimeout(() => setJustPopped(false), 340);
         toast.success(t("hotels.wishlistAdded"));
       }
     } catch (err) {
@@ -128,13 +131,17 @@ export function WishlistButton({
         onClick={handleToggle}
         disabled={busy}
         aria-pressed={saved}
-        className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
+        className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors active:scale-[0.97] cursor-pointer disabled:opacity-60 ${
           saved
             ? "border-rose-200 bg-rose-50 text-rose-600"
             : "border-[#E4E8EE] bg-white text-[#0F172A] hover:bg-[#F7F8FA]"
         } ${className}`}
       >
-        <Heart className={`h-3.5 w-3.5 ${saved ? "fill-rose-500 text-rose-500" : ""}`} />
+        <Heart
+          className={`h-3.5 w-3.5 ${
+            saved ? "fill-rose-500 text-rose-500" : ""
+          } ${justPopped ? "voyago-heart-pop" : ""}`}
+        />
         <span>{saved ? t("hotels.saved") : t("hotels.save")}</span>
       </button>
     );
@@ -147,12 +154,12 @@ export function WishlistButton({
       disabled={busy}
       aria-label={saved ? t("hotels.wishlistRemoved") : t("hotels.save")}
       aria-pressed={saved}
-      className={`flex h-8 w-8 items-center justify-center rounded-full bg-white/95 shadow-sm transition-colors hover:bg-white cursor-pointer disabled:opacity-60 ${className}`}
+      className={`flex h-8 w-8 items-center justify-center rounded-full bg-white/95 shadow-sm transition-colors hover:bg-white active:scale-90 cursor-pointer disabled:opacity-60 ${className}`}
     >
       <Heart
         className={`h-4 w-4 ${
           saved ? "fill-rose-500 text-rose-500" : "text-[#526074]"
-        }`}
+        } ${justPopped ? "voyago-heart-pop" : ""}`}
       />
     </button>
   );
