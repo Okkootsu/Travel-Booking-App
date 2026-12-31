@@ -148,3 +148,5 @@ app.MapGet("/health/ready", async (ApplicationDbContext dbContext, CancellationT
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }
