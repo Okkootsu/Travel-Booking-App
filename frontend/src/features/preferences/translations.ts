@@ -80,6 +80,8 @@ export const en = {
   "auth.accountCreatedToast": "Account created successfully.",
   "auth.registerUnexpectedError": "Unexpected error while creating your account.",
   "auth.passwordsMismatch": "Passwords do not match.",
+  "auth.showPassword": "Show password",
+  "auth.hidePassword": "Hide password",
 
   // SearchBar (Hotels)
   "hotelSearch.whereTo": "Where to",
@@ -781,6 +783,8 @@ export const tr: Record<TranslationKey, string> = {
   "auth.accountCreatedToast": "Hesap başarıyla oluşturuldu.",
   "auth.registerUnexpectedError": "Hesap oluşturulurken beklenmeyen bir hata oluştu.",
   "auth.passwordsMismatch": "Şifreler eşleşmiyor.",
+  "auth.showPassword": "Şifreyi göster",
+  "auth.hidePassword": "Şifreyi gizle",
 
   // SearchBar (Hotels)
   "hotelSearch.whereTo": "Nereye",

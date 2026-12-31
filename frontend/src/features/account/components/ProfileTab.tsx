@@ -1,5 +1,6 @@
 "use client";
 
+import { PasswordInput } from "@/components/PasswordInput";
 import { usersApi } from "@/features/account/api";
 import { UserProfile } from "@/features/account/types";
 import {
@@ -244,8 +245,7 @@ export default function ProfileTab() {
           <label className="text-xs font-semibold text-[#0F172A]">
             {t("profile.currentPassword")}
           </label>
-          <input
-            type="password"
+          <PasswordInput
             required
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
@@ -257,8 +257,7 @@ export default function ProfileTab() {
           <label className="text-xs font-semibold text-[#0F172A]">
             {t("profile.newPassword")}
           </label>
-          <input
-            type="password"
+          <PasswordInput
             required
             minLength={6}
             value={newPassword}
