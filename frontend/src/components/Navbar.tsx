@@ -77,13 +77,24 @@ export function Navbar() {
 
           <div className="hidden md:flex items-center gap-1.5 rounded-lg border border-[#E4E8EE] bg-[#F7F8FA] px-2 py-1">
             <Globe className="h-3.5 w-3.5 text-[#526074]" />
-            <div className="flex items-center text-[11px] font-semibold" role="group" aria-label={t("common.language")}>
+            <div
+              className="relative grid grid-cols-2 items-center text-[11px] font-semibold"
+              role="group"
+              aria-label={t("common.language")}
+            >
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-y-0 left-0 w-1/2 rounded bg-white shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  locale === "tr" ? "translate-x-full" : "translate-x-0"
+                }`}
+              />
               <button
                 type="button"
                 onClick={() => setLocale("en")}
-                className={`cursor-pointer rounded px-1.5 py-0.5 transition-colors ${
+                aria-pressed={locale === "en"}
+                className={`relative z-10 w-7 cursor-pointer rounded py-0.5 text-center transition-colors active:scale-95 ${
                   locale === "en"
-                    ? "bg-white text-[#0B3B59] shadow-xs"
+                    ? "text-[#0B3B59]"
                     : "text-[#526074] hover:text-[#0F172A]"
                 }`}
               >
@@ -92,9 +103,10 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={() => setLocale("tr")}
-                className={`cursor-pointer rounded px-1.5 py-0.5 transition-colors ${
+                aria-pressed={locale === "tr"}
+                className={`relative z-10 w-7 cursor-pointer rounded py-0.5 text-center transition-colors active:scale-95 ${
                   locale === "tr"
-                    ? "bg-white text-[#0B3B59] shadow-xs"
+                    ? "text-[#0B3B59]"
                     : "text-[#526074] hover:text-[#0F172A]"
                 }`}
               >

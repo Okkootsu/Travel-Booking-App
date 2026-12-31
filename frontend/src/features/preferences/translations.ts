@@ -80,6 +80,8 @@ export const en = {
   "auth.accountCreatedToast": "Account created successfully.",
   "auth.registerUnexpectedError": "Unexpected error while creating your account.",
   "auth.passwordsMismatch": "Passwords do not match.",
+  "auth.showPassword": "Show password",
+  "auth.hidePassword": "Hide password",
 
   // SearchBar (Hotels)
   "hotelSearch.whereTo": "Where to",
@@ -160,6 +162,7 @@ export const en = {
   "hotels.aboutProperty": "About this property",
   "hotels.propertyAmenities": "Property amenities",
   "hotels.noAmenities": "No amenities listed.",
+  "hotels.moreAmenities": "+{count} more",
   "hotels.availableRooms": "Available rooms & rates",
   "hotels.guestReviews": "Guest reviews",
   "hotels.location": "Location",
@@ -780,6 +783,8 @@ export const tr: Record<TranslationKey, string> = {
   "auth.accountCreatedToast": "Hesap başarıyla oluşturuldu.",
   "auth.registerUnexpectedError": "Hesap oluşturulurken beklenmeyen bir hata oluştu.",
   "auth.passwordsMismatch": "Şifreler eşleşmiyor.",
+  "auth.showPassword": "Şifreyi göster",
+  "auth.hidePassword": "Şifreyi gizle",
 
   // SearchBar (Hotels)
   "hotelSearch.whereTo": "Nereye",
@@ -860,6 +865,7 @@ export const tr: Record<TranslationKey, string> = {
   "hotels.aboutProperty": "Tesis hakkında",
   "hotels.propertyAmenities": "Tesis olanakları",
   "hotels.noAmenities": "Olanak belirtilmemiş.",
+  "hotels.moreAmenities": "+{count} olanak daha",
   "hotels.availableRooms": "Müsait odalar ve fiyatlar",
   "hotels.guestReviews": "Misafir yorumları",
   "hotels.location": "Konum",

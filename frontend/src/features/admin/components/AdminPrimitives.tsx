@@ -2,7 +2,7 @@
 
 import { usePreferences } from "@/features/preferences/PreferencesContext";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 export function AdminPageHeader({
   title,
@@ -73,6 +73,28 @@ export function AdminDrawer({
   children: React.ReactNode;
 }) {
   const { t } = usePreferences();
+  const [rendered, setRendered] = useState(open);
+  const [closing, setClosing] = useState(false);
+  const [prevOpen, setPrevOpen] = useState(open);
+
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setRendered(true);
+      setClosing(false);
+    } else if (rendered) {
+      setClosing(true);
+    }
+  }
+
+  useEffect(() => {
+    if (!closing) return;
+    const timer = window.setTimeout(() => {
+      setRendered(false);
+      setClosing(false);
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [closing]);
 
   useEffect(() => {
     if (!open) return;
@@ -83,16 +105,23 @@ export function AdminDrawer({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!rendered) return null;
 
   const widthClass =
     width === "xl" ? "max-w-3xl" : width === "md" ? "max-w-lg" : "max-w-2xl";
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true">
-      <div className="fixed inset-0 bg-[#0F172A]/35" onClick={onClose} />
       <div
-        className={`relative z-10 flex h-full w-full ${widthClass} flex-col border-l border-[#E2E8F0] bg-white`}
+        className={`fixed inset-0 bg-[#0F172A]/35 ${
+          closing ? "voyago-backdrop-out" : "voyago-backdrop-in"
+        }`}
+        onClick={onClose}
+      />
+      <div
+        className={`relative z-10 flex h-full w-full ${widthClass} flex-col border-l border-[#E2E8F0] bg-white shadow-xl ${
+          closing ? "voyago-drawer-out-right" : "voyago-drawer-in-right"
+        }`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] px-6 py-4">
           <div className="min-w-0">
@@ -246,10 +275,10 @@ export const adminInputClass =
 export const adminLabelClass = "block text-xs font-medium text-[#334155] mb-1";
 
 export const adminPrimaryBtnClass =
-  "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[#0B3B59] px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#082D45] disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[#0B3B59] px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#082D45] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60";
 
 export const adminSecondaryBtnClass =
-  "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-3 py-1.5 text-sm font-medium text-[#0F172A] hover:bg-[#F4F6F9] disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-3 py-1.5 text-sm font-medium text-[#0F172A] hover:bg-[#F4F6F9] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60";
 
 export const adminDangerBtnClass =
-  "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60";

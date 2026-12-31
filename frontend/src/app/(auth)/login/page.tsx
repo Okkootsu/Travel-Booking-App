@@ -1,5 +1,6 @@
 "use client";
 
+import { PasswordInput } from "@/components/PasswordInput";
 import { AuthFormSkeleton } from "@/components/Skeleton";
 import { useAuth } from "@/features/auth/AuthContext";
 import { usePreferences } from "@/features/preferences/PreferencesContext";
@@ -116,9 +117,8 @@ function LoginForm() {
           >
             {t("auth.password")}
           </label>
-          <input
+          <PasswordInput
             className="rounded-xl border border-[#E4E8EE] bg-[#F7F8FA] px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#0B3B59] focus:bg-white focus:outline-none"
-            type="password"
             id="password"
             name="password"
             value={password}

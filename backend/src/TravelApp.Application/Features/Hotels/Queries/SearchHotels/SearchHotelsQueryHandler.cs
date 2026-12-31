@@ -79,7 +79,7 @@ public class SearchHotelsQueryHandler : IRequestHandler<SearchHotelsQuery, Paged
                 offer.LowestNightlyPrice,
                 offer.LowestTotalPrice,
                 offer.HasFreeCancellation,
-                candidate.AmenityCodes.Take(5).ToList()));
+                candidate.AmenityCodes.ToList()));
         }
 
         IOrderedEnumerable<HotelSearchItemDto> ordered = request.SortBy switch

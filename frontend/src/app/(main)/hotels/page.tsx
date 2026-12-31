@@ -101,6 +101,7 @@ export async function HotelsData({ searchParams }: HotelsPageProps) {
                   key={hotel.id}
                   hotel={hotel}
                   searchQuery={stayQuery}
+                  selectedAmenityCodes={filters.amenityCodes ?? []}
                 />
               ))}
             </div>

@@ -139,7 +139,14 @@ public class HotelReadRepository : IHotelReadRepository
                     where ha.HotelId == x.Hotel.Id
                     orderby a.Name
                     select a.Code
-                ).ToList()
+                ).ToList(),
+                RoomAmenityCodes = (
+                    from r in x.Hotel.RoomTypes
+                    where r.IsActive
+                    join ra in _dbContext.RoomTypeAmenities on r.Id equals ra.RoomTypeId
+                    join a in _dbContext.Amenities on ra.AmenityId equals a.Id
+                    select a.Code
+                ).Distinct().ToList()
             })
             .ToListAsync(cancellationToken);
 
@@ -162,7 +169,10 @@ public class HotelReadRepository : IHotelReadRepository
                 r.AverageRating,
                 r.ReviewCount,
                 r.PrimaryImageUrl,
-                r.AmenityCodes))
+                r.AmenityCodes
+                    .Concat(r.RoomAmenityCodes.OrderBy(c => c, StringComparer.OrdinalIgnoreCase))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList()))
             .ToList();
     }
 

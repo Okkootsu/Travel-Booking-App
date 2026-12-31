@@ -330,7 +330,7 @@ export function DatePicker({
         <div
           role="dialog"
           aria-label={`${label} calendar`}
-          className={`absolute top-full z-50 mt-2.5 w-[296px] rounded-2xl border border-[#E4E8EE] bg-white p-4 shadow-xl ${
+          className={`voyago-panel-reveal absolute top-full z-50 mt-2.5 w-[296px] rounded-2xl border border-[#E4E8EE] bg-white p-4 shadow-xl ${
             align === "right" ? "right-0" : "left-0"
           }`}
         >

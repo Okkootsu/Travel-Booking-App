@@ -31,3 +31,197 @@ h4,
 .font-display {
   font-family: var(--font-display);
 }
+
+/* --- Voyago Motion System (GPU-composited transform + opacity) --- */
+
+@keyframes voyago-page-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes voyago-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes voyago-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes voyago-drawer-in-right {
+  from {
+    opacity: 0.85;
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes voyago-drawer-out-right {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0.85;
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes voyago-drawer-in-left {
+  from {
+    opacity: 0.85;
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes voyago-drawer-out-left {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0.85;
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@keyframes voyago-check-pop {
+  0% {
+    transform: scale(0.84);
+  }
+  55% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes voyago-heart-pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.28);
+  }
+  70% {
+    transform: scale(0.92);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes voyago-panel-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.voyago-page-enter {
+  animation: voyago-page-enter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.voyago-panel-reveal {
+  animation: voyago-panel-reveal 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.voyago-backdrop-in {
+  animation: voyago-fade-in 0.22s ease-out both;
+}
+
+.voyago-backdrop-out {
+  animation: voyago-fade-out 0.18s ease-in both;
+}
+
+.voyago-drawer-in-right {
+  animation: voyago-drawer-in-right 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.voyago-drawer-out-right {
+  animation: voyago-drawer-out-right 0.2s cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+.voyago-drawer-in-left {
+  animation: voyago-drawer-in-left 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.voyago-drawer-out-left {
+  animation: voyago-drawer-out-left 0.18s cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+.voyago-heart-pop {
+  animation: voyago-heart-pop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Tactile micro-interaction for all checkboxes */
+input[type="checkbox"] {
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1),
+    filter 0.14s ease;
+}
+
+input[type="checkbox"]:active:not(:disabled) {
+  transform: scale(0.86);
+}
+
+input[type="checkbox"]:checked {
+  animation: voyago-check-pop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Subtle press feedback for interactive pill/toggle controls */
+button:not(:disabled),
+a[role="button"] {
+  transition-property: color, background-color, border-color, opacity, box-shadow, transform;
+  transition-duration: 160ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voyago-page-enter,
+  .voyago-panel-reveal,
+  .voyago-backdrop-in,
+  .voyago-backdrop-out,
+  .voyago-drawer-in-right,
+  .voyago-drawer-out-right,
+  .voyago-drawer-in-left,
+  .voyago-drawer-out-left,
+  .voyago-heart-pop,
+  input[type="checkbox"]:checked {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transform: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

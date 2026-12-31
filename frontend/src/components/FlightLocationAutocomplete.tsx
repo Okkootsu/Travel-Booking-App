@@ -314,7 +314,7 @@ export function FlightLocationAutocomplete({
           id={listboxId}
           role="listbox"
           aria-label={`${label} suggestions`}
-          className="absolute left-0 top-full z-50 mt-2.5 w-full overflow-hidden rounded-2xl border border-[#E4E8EE] bg-white shadow-xl shadow-slate-900/10 sm:w-[360px]"
+          className="voyago-panel-reveal absolute left-0 top-full z-50 mt-2.5 w-full overflow-hidden rounded-2xl border border-[#E4E8EE] bg-white shadow-xl shadow-slate-900/10 sm:w-[360px]"
         >
           <div className="max-h-[340px] overflow-y-auto p-2">
             {isLoading ? (
