@@ -2,7 +2,16 @@ import { tokenStorage } from "@/features/auth/token-storage";
 import { AuthResponse } from "@/features/auth/types";
 import { LOCALE_STORAGE_KEY } from "@/features/preferences/PreferencesContext";
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+function getBaseUrl(): string {
+  if (typeof window === "undefined") {
+    return (
+      process.env.API_INTERNAL_BASE_URL ||
+      process.env.NEXT_PUBLIC_API_BASE_URL ||
+      ""
+    );
+  }
+  return process.env.NEXT_PUBLIC_API_BASE_URL || "";
+}
 
 function resolveAcceptLanguage(): string {
   if (typeof window === "undefined") return "en";
@@ -48,7 +57,7 @@ export async function apiClient<T>(
   endpoint: string,
   options: CustomRequestInit = {},
 ): Promise<T> {
-  const url = `${BASE_URL}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
+  const url = `${getBaseUrl()}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
 
   const headers = new Headers(options.headers);
   if (!headers.has("Content-Type")) {
@@ -75,7 +84,7 @@ export async function apiClient<T>(
 
     if (refreshToken) {
       try {
-        const refreshResponse = await fetch(`${BASE_URL}/auth/refresh-token`, {
+        const refreshResponse = await fetch(`${getBaseUrl()}/auth/refresh-token`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ refreshToken }),

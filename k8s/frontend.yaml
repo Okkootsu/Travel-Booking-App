@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: voyago-web
+  namespace: voyago
+  labels:
+    app: voyago-web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: voyago-web
+  template:
+    metadata:
+      labels:
+        app: voyago-web
+    spec:
+      containers:
+        - name: voyago-web
+          image: voyago-web:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+              name: http
+          env:
+            - name: API_INTERNAL_BASE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: voyago-config
+                  key: API_INTERNAL_BASE_URL
+            - name: NEXT_PUBLIC_API_BASE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: voyago-config
+                  key: NEXT_PUBLIC_API_BASE_URL
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: voyago-web
+  namespace: voyago
+  labels:
+    app: voyago-web
+spec:
+  type: ClusterIP
+  selector:
+    app: voyago-web
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000
