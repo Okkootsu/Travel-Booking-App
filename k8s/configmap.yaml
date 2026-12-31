@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: voyago-config
+  namespace: voyago
+data:
+  # Postgres non-secret settings
+  POSTGRES_DB: "voyago"
+  POSTGRES_USER: "voyago"
+
+  # Backend (ASP.NET Core 9)
+  ASPNETCORE_ENVIRONMENT: "Production"
+  ASPNETCORE_URLS: "http://+:8080"
+  Http__UseHttpsRedirection: "false"
+  Cors__AllowedOrigins: "http://localhost:3000,http://voyago.local"
+  Database__AutoMigrate: "true"
+  Database__AutoSeed: "true"
+  Jwt__Issuer: "TravelApp.Api"
+  Jwt__Audience: "TravelApp.Client"
+  Jwt__AccessTokenExpirationMinutes: "60"
+  Jwt__RefreshTokenExpirationDays: "7"
+  HotelProvider__Mode: "Mock"
+  FlightProvider__Mode: "Mock"
+  PaymentProvider__Mode: "Mock"
+  SeedAdmin__Email: "admin@voyago.demo"
+  SeedAdmin__FirstName: "Voyago"
+  SeedAdmin__LastName: "Admin"
+
+  # Frontend (Next.js 16 SSR inside cluster calls backend via K8s Service DNS)
+  API_INTERNAL_BASE_URL: "http://voyago-api:8080/api"
+  NEXT_PUBLIC_API_BASE_URL: "http://localhost:5012/api"

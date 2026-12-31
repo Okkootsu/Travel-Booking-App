@@ -7,6 +7,7 @@ using TravelApp.Api.Services;
 using TravelApp.Application;
 using TravelApp.Application.Common.Interfaces;
 using TravelApp.Infrastructure;
+using TravelApp.Infrastructure.Persistence;
 using TravelApp.Infrastructure.Persistence.Seed;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -81,11 +82,17 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
+var corsOriginsRaw = builder.Configuration["Cors:AllowedOrigins"];
+var corsOrigins = string.IsNullOrWhiteSpace(corsOriginsRaw)
+    ? new[] { "http://localhost:3000" }
+    : corsOriginsRaw
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("NextJsClientPolicy", policy =>
     {
-        policy.WithOrigins("http://localhost:3000")
+        policy.WithOrigins(corsOrigins)
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();
@@ -96,20 +103,47 @@ var app = builder.Build();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
-if (app.Environment.IsDevelopment())
+var autoMigrate = builder.Configuration.GetValue("Database:AutoMigrate", false);
+if (autoMigrate)
+{
+    await app.Services.ApplyDatabaseMigrationsAsync();
+}
+
+var autoSeed = builder.Configuration.GetValue("Database:AutoSeed", false);
+if (app.Environment.IsDevelopment() || autoSeed)
 {
     await app.Services.SeedAccommodationDataAsync();
     await app.Services.SeedFlightCatalogDataAsync();
     await app.Services.SeedAdminUserAsync();
+}
+
+if (app.Environment.IsDevelopment())
+{
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+var useHttpsRedirection = builder.Configuration.GetValue("Http:UseHttpsRedirection", true);
+if (useHttpsRedirection)
+{
+    app.UseHttpsRedirection();
+}
+
 app.UseCors("NextJsClientPolicy");
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapGet("/health", () => Results.Ok(new { status = "healthy" }))
+    .AllowAnonymous();
+
+app.MapGet("/health/ready", async (ApplicationDbContext dbContext, CancellationToken cancellationToken) =>
+{
+    var canConnect = await dbContext.Database.CanConnectAsync(cancellationToken);
+    return canConnect
+        ? Results.Ok(new { status = "ready" })
+        : Results.Json(new { status = "unavailable" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+}).AllowAnonymous();
 
 app.MapControllers();
 
