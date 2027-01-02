@@ -51,4 +51,4 @@ Thumbs.db
 .agent/
 .agent/*
 .vscode*
-ingress.yaml
+.neon
